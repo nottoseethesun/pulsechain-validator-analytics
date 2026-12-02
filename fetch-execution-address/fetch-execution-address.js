@@ -1,7 +1,7 @@
 /**
  * @fileoverview Node.js script to fetch the execution (withdrawal) address for PulseChain validators.
  *
- * This script uses a beacon node's api, PulseChain's own unless another is named, to directly look up
+ * This script uses a beacon node's api, the one its settings name unless another is named, to directly look up
  * validator details by public key or index and extracts the execution address from the withdrawal
  * credentials (if set with the 0x01 or 0x02 prefix). The lookup is in `./execution-address.js`.
  *
@@ -13,7 +13,9 @@
  * - Run via the repo's start file, from its top folder:
  *   node bin/end-user/fetch-execution-address.js --ids=12345,<public-key>,67890
  * - --ids: Comma-separated list of validator IDs (public keys like '0xabc...' or indices like '12345') (required).
- * - --beacon-url: The beacon node's api, in place of PulseChain's own.
+ * - --beacon-url: The beacon node's api, in place of the one the settings name: `beacon_url` in the
+ *   shipped defaults, `config-example.json` in this folder, with `config.json`, beside it, which git
+ *   ignores, laid over them (`./execution-address.js`).
  * - --help: Lists the options and the exit codes.
  *
  * The script will output the execution address for each validator or indicate if it's not set.
@@ -30,12 +32,20 @@ import {
   validatorIdsParser,
 } from "../lib/validator-ids.js";
 import {
-  DEFAULT_BEACON_URL,
   fetchValidatorExecutionAddress,
+  readSettings,
+  readShippedSettings,
 } from "./execution-address.js";
 
 /** What the help says after the options. */
 const HELP_AFTER = `
+The beacon node's api defaults to beacon_url in the settings in
+fetch-execution-address/: the shipped defaults in config-example.json,
+with config.json, which git ignores, laid over them. When config.json is
+refused, the help shows the shipped default, and any other run stops on
+its problems. When config-example.json is refused, every run stops on
+its problems, --help among them.
+
 Examples:
   The execution address of one validator, by its index:
     $ node bin/end-user/fetch-execution-address.js --ids 12345
@@ -48,7 +58,8 @@ Examples:
 Exit codes:
   0  each validator's address was printed, or the error that stopped its
      lookup in its place
-  1  a mistake in the arguments, or a run that failed`;
+  1  a mistake in the arguments or in a settings file, or a run that
+     failed`;
 
 /**
  * Checks the beacon node's url, as commander parses it.
@@ -66,9 +77,10 @@ function beaconUrl(value) {
 /**
  * Builds the command line.
  *
+ * @param {string} defaultBeaconUrl - The beacon node's api taken when --beacon-url is not given
  * @returns {import('commander').Command} The command, without its action
  */
-function buildCommand() {
+function buildCommand(defaultBeaconUrl) {
   return new Command("fetch-execution-address")
     .description(
       "Finds the execution address of each PulseChain validator named: the address its withdrawal credentials name.",
@@ -82,23 +94,63 @@ function buildCommand() {
       "--beacon-url <url>",
       "the beacon node's api",
       beaconUrl,
-      DEFAULT_BEACON_URL,
+      defaultBeaconUrl,
     )
     .addHelpText("after", HELP_AFTER);
 }
 
+/**
+ * The command line, with --beacon-url defaulting to the beacon node's api
+ * the settings name. When config.json cannot be taken, it defaults to the
+ * shipped default, and a hook before the action stops the run, with exit
+ * code 1 and every problem of config.json listed: --help still prints the
+ * help, and a mistake in an option is still named first.
+ *
+ * @param {{beacon_url: string}} shipped - The shipped defaults (`readShippedSettings`)
+ * @returns {import('commander').Command} The command, without its action
+ */
+function lookupCommand(shipped) {
+  try {
+    return buildCommand(readSettings(shipped).beacon_url);
+  } catch (error) {
+    return buildCommand(shipped.beacon_url).hook("preAction", (command) =>
+      command.error(`Error: ${error.message}`),
+    );
+  }
+}
+
+/**
+ * Reads the shipped defaults, config-example.json, beside this file. When
+ * they are refused, it says why on stderr and sets exit code 1, and the
+ * lookup runs nothing, --help among the runs it refuses.
+ *
+ * @returns {?{beacon_url: string}} The shipped defaults, or null when they are refused
+ */
+function shippedSettings() {
+  try {
+    return readShippedSettings();
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    process.exitCode = 1;
+    return null;
+  }
+}
+
 endQuietlyWhenOutputCloses();
-await buildCommand()
-  .action(async ({ ids, beaconUrl }) => {
-    try {
-      const results = await fetchValidatorExecutionAddress(ids, beaconUrl);
-      console.log("Validator Execution Addresses:");
-      for (const [id, address] of Object.entries(results)) {
-        console.log(`- ID ${id}: ${address}`);
+const shipped = shippedSettings();
+if (shipped !== null) {
+  await lookupCommand(shipped)
+    .action(async ({ ids, beaconUrl }) => {
+      try {
+        const results = await fetchValidatorExecutionAddress(ids, beaconUrl);
+        console.log("Validator Execution Addresses:");
+        for (const [id, address] of Object.entries(results)) {
+          console.log(`- ID ${id}: ${address}`);
+        }
+      } catch (error) {
+        console.error("Fatal error:", error.message);
+        process.exitCode = 1;
       }
-    } catch (error) {
-      console.error("Fatal error:", error.message);
-      process.exitCode = 1;
-    }
-  })
-  .parseAsync(process.argv);
+    })
+    .parseAsync(process.argv);
+}

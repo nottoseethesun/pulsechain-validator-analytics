@@ -2,8 +2,9 @@
  * @fileoverview Client module for the PulseChain validator payments calculator.
  *
  * This script acts as a command-line client for the getValidatorPayments function.
- * It parses user input from command-line arguments, with commander, reads config.json from the
- * working directory, and calls the function with the provided parameters.
+ * It parses user input from command-line arguments, with commander, reads the settings, the shipped
+ * defaults with config.json from the working directory laid over them, and calls the function with
+ * the provided parameters.
  *
  * Installation:
  * - Run `npm ci` to install dependencies (commander, for the command line, and crypto-price-fetchers). Node.js 24 or later.
@@ -35,9 +36,10 @@ import {
 const HELP_AFTER = `
 The start date is counted; the end date is not, so --start must come
 before --end. The totals are PLS, as exact decimal text. The settings are
-in config.json, in the folder it runs in, so the examples run in
-get-validator-payments/, which holds it. See the file header of
-fetch-validator-payments.js for details.
+the shipped defaults, config-example.json in get-validator-payments/,
+with config.json, in the folder it runs in, laid over them, so the
+examples run in get-validator-payments/, which holds both. See the file
+header of fetch-validator-payments.js for details.
 
 Examples:
   What two validators were paid in October 2026, by address:

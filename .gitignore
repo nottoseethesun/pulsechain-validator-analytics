@@ -3,6 +3,10 @@
 api-keys.json
 api-keys.json.tmp
 
+# The owner's settings of the address lookup, laid over its shipped
+# defaults, the config-example.json beside it, which git keeps
+/fetch-execution-address/config.json
+
 # Logs
 logs
 *.log

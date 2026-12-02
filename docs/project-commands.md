@@ -140,7 +140,7 @@ using it.
 | Folder | Command | Description | Example |
 | ------ | ------- | ----------- | ------- |
 | `fetch-execution-address/` | `start` | Look up validators' execution addresses, through `bin/end-user/fetch-execution-address.js`. `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345` |
-| `get-validator-payments/` | `start` | Work out validators' payments over a date range, through `bin/end-user/get-validator-payments.js`, reading `config.json` in that folder. `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345 --start=2026-01-01 --end=2026-02-01` |
+| `get-validator-payments/` | `start` | Work out validators' payments over a date range, through `bin/end-user/get-validator-payments.js`, reading the shipped defaults, `config-example.json`, with `config.json` in that folder laid over them. `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345 --start=2026-01-01 --end=2026-02-01` |
 
 ---
 
@@ -157,7 +157,7 @@ shows each at work.
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
 | `node bin/end-user/fetch-execution-address.js` | the flags of its `start` above | The address lookup, from any folder, as `npm start` runs it in `fetch-execution-address/`. | `node bin/end-user/fetch-execution-address.js --ids 12345` |
-| `node ../bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, in `get-validator-payments/`, as `npm start` runs it, reading `config.json` in the folder it runs in. | `node ../bin/end-user/get-validator-payments.js --ids 12345 --start 2026-11-20 --end 2026-11-21` |
+| `node ../bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, in `get-validator-payments/`, as `npm start` runs it, reading its shipped defaults, with `config.json` in the folder it runs in laid over them. | `node ../bin/end-user/get-validator-payments.js --ids 12345 --start 2026-11-20 --end 2026-11-21` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
 
 ---

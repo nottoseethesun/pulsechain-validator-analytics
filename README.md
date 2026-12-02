@@ -290,9 +290,9 @@ node bin/end-user/fetch-execution-address.js --ids 12345
 This prints the execution address of one validator, by its index, run
 from the repo's top folder. `bin/end-user/fetch-execution-address.js`, the address lookup, prints the
 execution address each validator's withdrawal credentials name, read from
-the beacon node at `--beacon-url`, PulseChain's own unless given. It runs from any
-folder. `npm start -- <options>`, in `fetch-execution-address/`, runs the
-same command line.
+the beacon node at `--beacon-url`, the one its settings name unless given
+([Configure](#configure)). It runs from any folder. `npm start -- <options>`,
+in `fetch-execution-address/`, runs the same command line.
 
 #### Usage of fetch-execution-address.js
 
@@ -321,10 +321,10 @@ This prints what two validators were paid in October 2026, by address.
 `bin/end-user/get-validator-payments.js`, the payments calculator, works out the
 PLS paid to the validators named, from the first day counted to the day
 the count stops before, each `YYYY-MM-DD` in UTC, by address. It reads
-its settings from `config.json` in the folder it runs in
-([Configure](#configure)), so it runs from `get-validator-payments/`,
-which holds the one shipped. `npm start -- <options>` in that folder runs
-the same command line.
+its shipped defaults beside its code, and `config.json` in the folder it
+runs in ([Configure](#configure)), so it runs from
+`get-validator-payments/`, which holds the one shipped.
+`npm start -- <options>` in that folder runs the same command line.
 
 #### Usage of get-validator-payments.js
 
@@ -381,14 +381,22 @@ npm run api-keys -- --help
 
 ## Configure
 
-The address lookup takes its one setting, the beacon node, from
-`--beacon-url`. The payments calculator reads `config.json` in the folder
-it runs in, `get-validator-payments/config.json` in the examples. Before it
-takes a setting, it checks the file against its JSON Schema, a
-description of the keys the file may hold and the kind of value each
-takes: a missing file, a setting missing, a key it does not read, or a
-value of the wrong kind stops the run, with every problem listed, one
-line each.
+Each tool reads its shipped defaults first: the `config-example.json` in
+its folder, which git keeps and which holds every setting the tool reads,
+each with its default. A setting in its `config.json` takes the place of
+the same one there, so that file needs only the settings you change, and
+without it the tool runs on the shipped defaults. Before a tool takes a
+setting, it checks each file against its JSON Schema, a description of the
+keys the file may hold and the kind of value each takes: a key it does not
+read, a value of the wrong kind, or a setting the shipped defaults leave
+out stops the run, with every problem listed, one line each.
+
+The address lookup has one setting, `beacon_url`, the beacon node's api it
+asks unless `--beacon-url` names another; its `config.json`, beside
+`fetch-execution-address/config-example.json`, is yours, and git ignores
+it. The payments calculator reads its shipped defaults in
+`get-validator-payments/config-example.json` and `config.json` in the
+folder it runs in, `get-validator-payments/config.json` in the examples:
 
 | Setting | What it sets |
 | ------- | ------------ |
@@ -399,13 +407,13 @@ line each.
 | `max_effective_balance` | the stake, in PLS, which a full exit returns and the calculator leaves out of the payments: 32,000,000 on PulseChain |
 | `gwei_to_pls` | the gwei in one PLS, a power of ten from 1 to 10^15: 1,000,000,000 |
 | `concurrency` | how many requests it has open at once |
-| `retry_delay_ms`, optional | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep: 1000 when absent |
-| `request_timeout_ms`, optional | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep: 30000 when absent |
+| `retry_delay_ms` | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep |
+| `request_timeout_ms` | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep |
 
 The top `config.json` holds only `apiKeys`, the services whose keys the
 key store keeps: none today. Beside each `config.json` is a
-`config-example.json`, which git keeps, holding the same settings, the
-defaults the repo ships: copy it over `config.json` to go back to them.
+`config-example.json`, which git keeps; beside a `config.json` git keeps,
+the top one and the calculator's, the example holds the same settings.
 
 ### RPC Endpoints
 

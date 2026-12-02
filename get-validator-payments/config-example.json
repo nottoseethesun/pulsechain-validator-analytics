@@ -5,5 +5,7 @@
   "gwei_to_pls": 1000000000,
   "max_effective_balance": 32000000,
   "slots_per_epoch": 32,
-  "concurrency": 90
+  "concurrency": 90,
+  "retry_delay_ms": 1000,
+  "request_timeout_ms": 30000
 }

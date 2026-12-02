@@ -52,8 +52,14 @@ A validator's withdrawals go to the address its withdrawal credentials name,
 which the beacon chain keeps on its record of the validator.
 `fetch-execution-address/execution-address.js` looks up each validator, by
 public key or index, at the beacon chain's finalized state, through a beacon
-node's api: the public one on PulseChain's own domain, unless `--beacon-url`
-names another. Withdrawal credentials of the 0x01 kind, and of the 0x02
+node's api: `beacon_url` in its settings, the shipped defaults in
+`fetch-execution-address/config-example.json`, the public one on
+PulseChain's own domain, with the owner's `config.json`, beside it, which
+git ignores, laid over them, unless `--beacon-url` names another
+(`readShippedSettings`, `readSettings`). When `config.json` is refused,
+the command line's help shows the shipped default and any other run stops
+on its problems; when the shipped defaults are refused, every run stops,
+`--help` among them. Withdrawal credentials of the 0x01 kind, and of the 0x02
 kind, which EIP-7251 adds for a validator whose balance compounds, name an
 address in their last 20 bytes, which the lookup writes in EIP-55's mixed case, as LP
 Ranger writes addresses; other credentials name none. A validator that cannot be
@@ -126,20 +132,24 @@ after every attempt, the genesis time, a validator, a slot's block, a proposed b
 transaction's receipt, fails the run, rather than leaving its payments out
 of the totals.
 
-The settings come from `config.json` in the folder the command line runs
-in, which `readConfig` reads and `get-validator-payments/index.js`, which
-`bin/end-user/get-validator-payments.js` loads, hands the calculator: the
-beacon api and rpc endpoint, the seconds per slot, gwei per PLS, the
-stake, the slots per epoch, the slots asked at once, and, optionally, the
-wait between attempts and the time a request may take. PulseChain's beacon node gives the chain's values
+The settings are the shipped defaults, `config-example.json` beside the
+calculator's code, which holds every setting, with `config.json` in the
+folder the command line runs in laid over them, each setting there taking
+the place of the same one. `readConfig` reads them, and
+`get-validator-payments/index.js`, which
+`bin/end-user/get-validator-payments.js` loads, hands them to the
+calculator: the beacon api and rpc endpoint, the seconds per slot, gwei
+per PLS, the stake, the slots per epoch, the slots asked at once, the
+wait between attempts and the time a request may take. No setting's
+default is written in the code. PulseChain's beacon node gives the chain's values
 in its spec (`/eth/v1/config/spec`): SECONDS_PER_SLOT 10, SLOTS_PER_EPOCH
 32, and MAX_EFFECTIVE_BALANCE 32,000,000,000,000,000 gwei, 32,000,000 PLS;
-a test holds the shipped `config.json` to them. Before the calculator
-takes a setting, `readConfig` checks the file against its JSON Schema,
-`SETTINGS_SCHEMA`, with crypto-price-fetchers' `readSettingsFile`: a
-missing file, one that is not JSON, a setting missing, a key the schema
-does not name, or a value of the wrong kind, such as a `concurrency` of
-"two", stops the run, with every problem listed, before the chain is
+a test holds the shipped settings to them. Before the calculator takes a
+setting, `readConfig` checks each file against its JSON Schema,
+`SETTINGS_SCHEMA`, with crypto-price-fetchers' `readSettingsFile`: a file
+that is not JSON, a key the schema does not name, a value of the wrong
+kind, such as a `concurrency` of "two", or a setting the shipped defaults
+leave out stops the run, with every problem listed, before the chain is
 asked.
 
 ---

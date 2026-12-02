@@ -8,14 +8,26 @@
 
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
-  DEFAULT_BEACON_URL,
   executionAddressOf,
   fetchValidatorExecutionAddress,
   NOT_SET,
+  readSettings,
+  readShippedSettings,
   REQUEST_TIMEOUT_MS,
 } from "../fetch-execution-address/execution-address.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
+
+/** The lookup's shipped defaults, as committed. */
+const SHIPPED = JSON.parse(
+  fs.readFileSync(
+    new URL("../fetch-execution-address/config-example.json", import.meta.url),
+    "utf8",
+  ),
+);
 
 /** The address the first validator's credentials name, in EIP-55's mixed case. */
 const ADDRESS_NAMED = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC";
@@ -94,9 +106,73 @@ describe("fetchValidatorExecutionAddress", () => {
       [WITH_ADDRESS.index]: ADDRESS_NAMED,
     });
   });
+});
 
-  it("asks PulseChain's own beacon api unless another is named", () => {
-    assert.equal(DEFAULT_BEACON_URL, "https://rpc-beacon.pulsechain.com");
+describe("the lookup's settings", () => {
+  let folder;
+
+  before(() => {
+    folder = fs.mkdtempSync(
+      path.join(os.tmpdir(), "pulsechain-validator-analytics-lookup-"),
+    );
+  });
+
+  after(() => {
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+
+  /**
+   * Writes a settings file of the test's own.
+   *
+   * @param {string} name - The file's name
+   * @param {string} text - What it holds
+   * @returns {string} Its path
+   */
+  function write(name, text) {
+    const file = path.join(folder, name);
+    fs.writeFileSync(file, text);
+    return file;
+  }
+
+  it("ship PulseChain's own beacon api in config-example.json, read as the shipped defaults", () => {
+    assert.deepEqual(readShippedSettings(), {
+      beacon_url: "https://rpc-beacon.pulsechain.com",
+    });
+    assert.deepEqual(readShippedSettings(), SHIPPED);
+  });
+
+  it("take the shipped beacon api when there is no config.json, and config.json's in its place", () => {
+    assert.deepEqual(
+      readSettings(SHIPPED, path.join(folder, "none.json")),
+      SHIPPED,
+    );
+    const own = write(
+      "config.json",
+      JSON.stringify({ beacon_url: "http://localhost:5052" }),
+    );
+    assert.deepEqual(readSettings(SHIPPED, own), {
+      beacon_url: "http://localhost:5052",
+    });
+  });
+
+  it("refuse shipped defaults that leave the beacon api out, and a config.json with a key no setting has or a value of the wrong kind, listing every problem", () => {
+    assert.throws(
+      () => readShippedSettings(write("config-example.json", "{}")),
+      {
+        message:
+          "fetch-execution-address/config-example.json → beacon_url is missing",
+      },
+    );
+    const wrong = write(
+      "wrong.json",
+      JSON.stringify({ beacon_url: "localhost:5052", beaconUrl: "x" }),
+    );
+    assert.throws(() => readSettings(SHIPPED, wrong), {
+      message: [
+        "fetch-execution-address/config.json → beaconUrl is not a setting this tool reads",
+        'fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"',
+      ].join("\n"),
+    });
   });
 });
 

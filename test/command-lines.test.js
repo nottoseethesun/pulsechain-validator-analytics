@@ -82,6 +82,68 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
   }
 }
 
+/** The address lookup's folder, and its shipped defaults, as committed. */
+const LOOKUP_FOLDER = path.join(REPO_TOP, "fetch-execution-address");
+
+/**
+ * The address lookup's shipped defaults, as committed.
+ *
+ * @returns {{beacon_url: string}} The settings
+ */
+function lookupShipped() {
+  return JSON.parse(
+    fs.readFileSync(path.join(LOOKUP_FOLDER, "config-example.json"), "utf8"),
+  );
+}
+
+/**
+ * Tells whether a help shows a default, wherever commander wraps the
+ * help's lines.
+ *
+ * @param {string} help - The help
+ * @param {string} value - The default, as commander writes it, such as '"http://localhost:5052"'
+ * @returns {boolean} Whether it shows `(default: <value>)`
+ */
+function showsDefault(help, value) {
+  return help.replace(/\s+/g, " ").includes(`(default: ${value})`);
+}
+
+/**
+ * Runs a copy of the address lookup with settings files of the test's
+ * own. The lookup reads the files beside its own files, files of the
+ * repo, so the copy is its code, package.json and committed
+ * config-example.json, in a temp folder, beside a link to `lib/`, with a
+ * link to its `node_modules`, and the files given written into it.
+ *
+ * @param {Object<string, string>} files - The text of each settings file to write into the copy, by name
+ * @param {string[]} args - The arguments
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} The run
+ */
+function runLookupCopy(files, args) {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), "pva-lookup-"));
+  const copy = path.join(top, "fetch-execution-address");
+  const links = [path.join(copy, "node_modules"), path.join(top, "lib")];
+  try {
+    fs.mkdirSync(copy);
+    for (const file of fs.readdirSync(LOOKUP_FOLDER)) {
+      if (/\.js$|^package\.json$|^config-example\.json$/.test(file))
+        fs.copyFileSync(path.join(LOOKUP_FOLDER, file), path.join(copy, file));
+    }
+    for (const [name, text] of Object.entries(files))
+      fs.writeFileSync(path.join(copy, name), text);
+    fs.symlinkSync(path.join(LOOKUP_FOLDER, "node_modules"), links[0], "dir");
+    fs.symlinkSync(path.join(REPO_TOP, "lib"), links[1], "dir");
+    return spawnSync(
+      process.execPath,
+      [path.join(copy, "fetch-execution-address.js"), ...args],
+      { cwd: top, encoding: "utf8", timeout: 30000 },
+    );
+  } finally {
+    for (const link of links) if (fs.existsSync(link)) fs.unlinkSync(link);
+    fs.rmSync(top, { recursive: true, force: true });
+  }
+}
+
 /**
  * Runs a command line.
  *
@@ -114,11 +176,15 @@ describe("bin/end-user/fetch-execution-address.js", () => {
     await standIn.close();
   });
 
-  it("answers --help on stdout, with exit code 0", async () => {
+  it("answers --help on stdout, with exit code 0, --beacon-url's default the shipped one", async () => {
     const ended = await run(EXECUTION_ADDRESS, ["--help"]);
     assert.equal(ended.code, 0);
     assert.match(ended.stdout, /^Usage: fetch-execution-address \[options\]/);
     assert.match(ended.stdout, /Exit codes:/);
+    assert.ok(
+      showsDefault(ended.stdout, `"${lookupShipped().beacon_url}"`),
+      ended.stdout,
+    );
   });
 
   it("prints each validator's address, in EIP-55's mixed case, from the beacon api --beacon-url names", async () => {
@@ -159,6 +225,44 @@ describe("bin/end-user/fetch-execution-address.js", () => {
     assert.match(
       ended.stderr,
       /Each validator is a public key, 0x and 96 hex digits, or an index/,
+    );
+  });
+});
+
+describe("the address lookup, with a settings file it refuses", () => {
+  it("shows the shipped default in --help when config.json is refused, and stops any other run on its problems", () => {
+    const refused = { "config.json": '{ "beacon_url": "localhost:5052" }' };
+    const help = runLookupCopy(refused, ["--help"]);
+    assert.equal(help.status, 0, help.stderr);
+    assert.ok(
+      showsDefault(help.stdout, `"${lookupShipped().beacon_url}"`),
+      help.stdout,
+    );
+    const stopped = runLookupCopy(refused, [`--ids=${OURS.index}`]);
+    assert.equal(stopped.status, 1);
+    assert.equal(
+      stopped.stderr,
+      'Error: fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"\n',
+    );
+  });
+
+  it("takes config.json's beacon api in place of the shipped one", () => {
+    const own = { "config.json": '{ "beacon_url": "http://localhost:5052" }' };
+    const help = runLookupCopy(own, ["--help"]);
+    assert.equal(help.status, 0, help.stderr);
+    assert.ok(
+      showsDefault(help.stdout, '"http://localhost:5052"'),
+      help.stdout,
+    );
+  });
+
+  it("stops every run, --help among them, when config-example.json leaves the beacon api out", () => {
+    const help = runLookupCopy({ "config-example.json": "{}" }, ["--help"]);
+    assert.equal(help.status, 1);
+    assert.equal(help.stdout, "");
+    assert.equal(
+      help.stderr,
+      "Error: fetch-execution-address/config-example.json → beacon_url is missing\n",
     );
   });
 });
