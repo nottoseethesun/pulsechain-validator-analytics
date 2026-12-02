@@ -1,7 +1,7 @@
 /**
  * @fileoverview Node.js script to fetch the execution (withdrawal) address for PulseChain validators.
  *
- * This script uses a beacon node's api, g4mm4.io's unless another is named, to directly look up
+ * This script uses a beacon node's api, PulseChain's own unless another is named, to directly look up
  * validator details by public key or index and extracts the execution address from the withdrawal
  * credentials (if set with the 0x01 or 0x02 prefix). The lookup is in `./execution-address.js`.
  *
@@ -13,7 +13,7 @@
  * - Run via the repo's start file, from its top folder:
  *   node bin/end-user/fetch-execution-address.js --ids=12345,<public-key>,67890
  * - --ids: Comma-separated list of validator IDs (public keys like '0xabc...' or indices like '12345') (required).
- * - --beacon-url: The beacon node's api, in place of g4mm4.io's.
+ * - --beacon-url: The beacon node's api, in place of PulseChain's own.
  * - --help: Lists the options and the exit codes.
  *
  * The script will output the execution address for each validator or indicate if it's not set.

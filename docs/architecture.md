@@ -52,7 +52,7 @@ A validator's withdrawals go to the address its withdrawal credentials name,
 which the beacon chain keeps on its record of the validator.
 `fetch-execution-address/execution-address.js` looks up each validator, by
 public key or index, at the beacon chain's finalized state, through a beacon
-node's api: that of g4mm4's public PulseChain node, unless `--beacon-url`
+node's api: the public one on PulseChain's own domain, unless `--beacon-url`
 names another. Withdrawal credentials of the 0x01 kind, and of the 0x02
 kind, which EIP-7251 adds for a validator whose balance compounds, name an
 address in their last 20 bytes, which the lookup writes in EIP-55's mixed case, as LP

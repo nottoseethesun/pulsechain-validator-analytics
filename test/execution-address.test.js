@@ -95,11 +95,8 @@ describe("fetchValidatorExecutionAddress", () => {
     });
   });
 
-  it("asks g4mm4's beacon api unless another is named", () => {
-    assert.equal(
-      DEFAULT_BEACON_URL,
-      "https://rpc-pulsechain.g4mm4.io/beacon-api",
-    );
+  it("asks PulseChain's own beacon api unless another is named", () => {
+    assert.equal(DEFAULT_BEACON_URL, "https://rpc-beacon.pulsechain.com");
   });
 });
 

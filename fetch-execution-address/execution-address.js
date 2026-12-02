@@ -20,8 +20,8 @@
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { fetchWithinTimeLimit } from "crypto-price-fetchers/lib/time-limited-fetch";
 
-/** The beacon node's api asked unless another is named: g4mm4's. */
-export const DEFAULT_BEACON_URL = "https://rpc-pulsechain.g4mm4.io/beacon-api";
+/** The beacon node's api asked unless another is named: the public one on PulseChain's own domain. */
+export const DEFAULT_BEACON_URL = "https://rpc-beacon.pulsechain.com";
 
 /** How long a lookup may go without an answer, in milliseconds, unless the caller sets another: 30 seconds, as the payments calculator's requests. */
 export const REQUEST_TIMEOUT_MS = 30000;

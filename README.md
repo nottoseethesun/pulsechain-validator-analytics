@@ -25,8 +25,8 @@ The tools run on Node, the program that runs JavaScript outside a
 browser. They ask a beacon node, which answers for the consensus layer,
 and an rpc endpoint, which answers for the execution layer's blocks and
 transactions through json-rpc, a format for calling a program's methods
-over the web in JSON: by default, those of g4mm4, a PulseChain node
-operator that serves public endpoints.
+over the web in JSON: by default, the public ones on PulseChain's own
+domain.
 
 ### The Scripts
 
@@ -290,7 +290,7 @@ node bin/end-user/fetch-execution-address.js --ids 12345
 This prints the execution address of one validator, by its index, run
 from the repo's top folder. `bin/end-user/fetch-execution-address.js`, the address lookup, prints the
 execution address each validator's withdrawal credentials name, read from
-the beacon node at `--beacon-url`, g4mm4's unless given. It runs from any
+the beacon node at `--beacon-url`, PulseChain's own unless given. It runs from any
 folder. `npm start -- <options>`, in `fetch-execution-address/`, runs the
 same command line.
 
@@ -411,14 +411,12 @@ defaults the repo ships: copy it over `config.json` to go back to them.
 
 The calculator asks its rpc endpoint for blocks and receipts through two
 json-rpc methods, `eth_getBlockByNumber` and `eth_getTransactionReceipt`,
-which a PulseChain full node answers. Its default is g4mm4's,
-<https://rpc-pulsechain.g4mm4.io>. A busy public endpoint can turn
-requests away with HTTP 429, its rate limit. When the calculator meets
-it, lower `concurrency`, or name another endpoint in `rpc_url`, such as
-one of these public ones:
+which a PulseChain full node answers. Its default is the endpoint on
+PulseChain's own domain, <https://rpc.pulsechain.com>. A busy public
+endpoint can turn requests away with HTTP 429, its rate limit. When the
+calculator meets it, lower `concurrency`, or name another endpoint in
+`rpc_url`, such as one of these public ones:
 
-- **PulseChain**, <https://rpc.pulsechain.com>: the endpoint on
-  PulseChain's own domain.
 - **PublicNode**, <https://pulsechain-rpc.publicnode.com>: run by
   Allnodes, a company that hosts blockchain nodes.
 - **thirdweb**, <https://369.rpc.thirdweb.com>: run by thirdweb, a company

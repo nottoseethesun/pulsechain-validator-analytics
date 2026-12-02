@@ -4,7 +4,7 @@
  *
  * This script scans the PulseChain beacon chain slots in a given date range to compute totals for
  * consensus layer payments (via withdrawals, less the stake a full exit returns) and execution layer
- * payments (via priority fees from proposed blocks). It uses the g4mm4.io APIs for data fetching.
+ * payments (via priority fees from proposed blocks). It asks the beacon node's api and the rpc endpoint that config.json names.
  *
  * A validator's stake, 32,000,000 PLS on PulseChain, is a deposit, not a payment. Every withdrawal
  * before the validator's withdrawable epoch is a partial withdrawal, of what its balance holds above
@@ -31,8 +31,8 @@
  *
  * - Example config.json:
  *   {
- *     "beacon_url": "https://rpc-pulsechain.g4mm4.io/beacon-api",
- *     "rpc_url": "https://rpc-pulsechain.g4mm4.io",
+ *     "beacon_url": "https://rpc-beacon.pulsechain.com",
+ *     "rpc_url": "https://rpc.pulsechain.com",
  *     "slot_interval_seconds": 10,
  *     "gwei_to_pls": 1000000000,
  *     "max_effective_balance": 32000000,

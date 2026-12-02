@@ -1,7 +1,7 @@
 {
   "name": "pulsechain-validator-execution-address",
   "version": "1.0.0",
-  "description": "Node.js script to fetch the execution (withdrawal) address for PulseChain validators using g4mm4.io Beacon API.",
+  "description": "Node.js script to fetch the execution (withdrawal) address for PulseChain validators from a beacon node's api.",
   "main": "execution-address.js",
   "type": "module",
   "scripts": {
