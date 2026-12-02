@@ -70,11 +70,11 @@ corrected. A schema names only the keys its tool reads; a key is added to
 one with the owner's go-ahead. The top `config.json` holds only
 `apiKeys`, which the key store checks as it reads it. Each `config.json`
 ships with a `config-example.json` beside it, which git keeps and never
-ignores; beside a `config.json` git keeps, the example holds the same
-settings, the repo's defaults, and crypto-price-fetchers'
+ignores; beside the top `config.json`, which git keeps, the example holds
+the same settings, the repo's defaults, and crypto-price-fetchers'
 `configExampleProblems`, in `test/repo-checks.test.js`, holds the two to
-each other. The address lookup's `config.json` is the owner's, which git
-ignores.
+each other. The tools' `config.json` files are the owner's, which git
+ignores. The owner's rule is that no `config.json` is committed.
 
 ## Keys
 

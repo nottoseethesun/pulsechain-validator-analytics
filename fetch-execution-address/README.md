@@ -24,9 +24,10 @@ then run it through its start file in the repo's `bin/end-user/`.
 the options, with examples of its common uses and its exit codes. Check
 out the details in the file header for `./fetch-execution-address.js`.
 The beacon node's api it asks unless `--beacon-url` names another is
-`beacon_url` in its settings: the shipped default in
+`beacon_url` in its settings, and the time a lookup may go without an
+answer is `request_timeout_ms`: the shipped defaults in
 `config-example.json`, here, with `config.json`, beside it, which git
-ignores, laid over it.
+ignores, laid over them.
 
 One validator's, by its index, from a beacon node on this computer:
 

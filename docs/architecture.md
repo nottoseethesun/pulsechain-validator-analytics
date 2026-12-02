@@ -59,7 +59,9 @@ git ignores, laid over them, unless `--beacon-url` names another
 (`readShippedSettings`, `readSettings`). When `config.json` is refused,
 the command line's help shows the shipped default and any other run stops
 on its problems; when the shipped defaults are refused, every run stops,
-`--help` among them. Withdrawal credentials of the 0x01 kind, and of the 0x02
+`--help` among them. A lookup the beacon node gives no answer to within
+the settings' `request_timeout_ms` counts as one that cannot be made.
+Withdrawal credentials of the 0x01 kind, and of the 0x02
 kind, which EIP-7251 adds for a validator whose balance compounds, name an
 address in their last 20 bytes, which the lookup writes in EIP-55's mixed case, as LP
 Ranger writes addresses; other credentials name none. A validator that cannot be

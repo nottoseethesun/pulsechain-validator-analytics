@@ -1,3 +1,4 @@
 {
-  "beacon_url": "https://rpc-beacon.pulsechain.com"
+  "beacon_url": "https://rpc-beacon.pulsechain.com",
+  "request_timeout_ms": 30000
 }

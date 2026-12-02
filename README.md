@@ -220,10 +220,9 @@ npm ci --prefix fetch-execution-address
 npm ci --prefix get-validator-payments
 ```
 
-The calculator's `config.json` is a file git keeps: when a newer commit
-changes it too, `git pull` stops rather than write over your change, and
-`git stash`, then `git pull`, then `git stash pop` carries your change
-across.
+The tools' `config.json` files are yours, and git ignores them, so a pull
+leaves them as they are; a newer commit may change the shipped defaults
+in a `config-example.json`, which any setting of yours stays laid over.
 
 ### Versions of crypto-price-fetchers
 
@@ -391,12 +390,15 @@ keys the file may hold and the kind of value each takes: a key it does not
 read, a value of the wrong kind, or a setting the shipped defaults leave
 out stops the run, with every problem listed, one line each.
 
-The address lookup has one setting, `beacon_url`, the beacon node's api it
-asks unless `--beacon-url` names another; its `config.json`, beside
-`fetch-execution-address/config-example.json`, is yours, and git ignores
-it. The payments calculator reads its shipped defaults in
+The address lookup has two settings: `beacon_url`, the beacon node's api
+it asks unless `--beacon-url` names another, and `request_timeout_ms`, how
+long a lookup may go without an answer before it gives its error in place
+of the address, in milliseconds, from 1 to 2147483647. Its `config.json`,
+beside `fetch-execution-address/config-example.json`, is yours, and git
+ignores it. The payments calculator reads its shipped defaults in
 `get-validator-payments/config-example.json` and `config.json` in the
-folder it runs in, `get-validator-payments/config.json` in the examples:
+folder it runs in, `get-validator-payments/config.json` in the examples,
+which is yours too:
 
 | Setting | What it sets |
 | ------- | ------------ |
@@ -412,8 +414,8 @@ folder it runs in, `get-validator-payments/config.json` in the examples:
 
 The top `config.json` holds only `apiKeys`, the services whose keys the
 key store keeps: none today. Beside each `config.json` is a
-`config-example.json`, which git keeps; beside a `config.json` git keeps,
-the top one and the calculator's, the example holds the same settings.
+`config-example.json`, which git keeps; beside the top `config.json`,
+which git keeps, the example holds the same settings.
 
 ### RPC Endpoints
 

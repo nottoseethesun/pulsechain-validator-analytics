@@ -257,7 +257,10 @@ describe("the address lookup, with a settings file it refuses", () => {
   });
 
   it("stops every run, --help among them, when config-example.json leaves the beacon api out", () => {
-    const help = runLookupCopy({ "config-example.json": "{}" }, ["--help"]);
+    const help = runLookupCopy(
+      { "config-example.json": '{ "request_timeout_ms": 30000 }' },
+      ["--help"],
+    );
     assert.equal(help.status, 1);
     assert.equal(help.stdout, "");
     assert.equal(

@@ -41,10 +41,12 @@ import {
 const HELP_AFTER = `
 The beacon node's api defaults to beacon_url in the settings in
 fetch-execution-address/: the shipped defaults in config-example.json,
-with config.json, which git ignores, laid over them. When config.json is
-refused, the help shows the shipped default, and any other run stops on
-its problems. When config-example.json is refused, every run stops on
-its problems, --help among them.
+with config.json, which git ignores, laid over them. A lookup that gets
+no answer within request_timeout_ms there gives its error in place of the
+address. When config.json is refused, the help shows the shipped
+default, and any other run stops on its problems. When
+config-example.json is refused, every run stops on its problems, --help
+among them.
 
 Examples:
   The execution address of one validator, by its index:
@@ -100,22 +102,26 @@ function buildCommand(defaultBeaconUrl) {
 }
 
 /**
- * The command line, with --beacon-url defaulting to the beacon node's api
- * the settings name. When config.json cannot be taken, it defaults to the
- * shipped default, and a hook before the action stops the run, with exit
- * code 1 and every problem of config.json listed: --help still prints the
- * help, and a mistake in an option is still named first.
+ * The command line and its settings: --beacon-url defaults to the beacon
+ * node's api the settings name, and a lookup takes the settings' time
+ * limit. When config.json cannot be taken, the shipped defaults stand in,
+ * and a hook before the action stops the run, with exit code 1 and every
+ * problem of config.json listed: --help still prints the help, and a
+ * mistake in an option is still named first.
  *
- * @param {{beacon_url: string}} shipped - The shipped defaults (`readShippedSettings`)
- * @returns {import('commander').Command} The command, without its action
+ * @param {{beacon_url: string, request_timeout_ms: number}} shipped - The shipped defaults (`readShippedSettings`)
+ * @returns {{command: import('commander').Command, settings: {beacon_url: string, request_timeout_ms: number}}} The command, without its action, and the settings
  */
 function lookupCommand(shipped) {
   try {
-    return buildCommand(readSettings(shipped).beacon_url);
+    const settings = readSettings(shipped);
+    return { command: buildCommand(settings.beacon_url), settings };
   } catch (error) {
-    return buildCommand(shipped.beacon_url).hook("preAction", (command) =>
-      command.error(`Error: ${error.message}`),
+    const command = buildCommand(shipped.beacon_url).hook(
+      "preAction",
+      (refused) => refused.error(`Error: ${error.message}`),
     );
+    return { command, settings: shipped };
   }
 }
 
@@ -124,7 +130,7 @@ function lookupCommand(shipped) {
  * they are refused, it says why on stderr and sets exit code 1, and the
  * lookup runs nothing, --help among the runs it refuses.
  *
- * @returns {?{beacon_url: string}} The shipped defaults, or null when they are refused
+ * @returns {?{beacon_url: string, request_timeout_ms: number}} The shipped defaults, or null when they are refused
  */
 function shippedSettings() {
   try {
@@ -139,10 +145,13 @@ function shippedSettings() {
 endQuietlyWhenOutputCloses();
 const shipped = shippedSettings();
 if (shipped !== null) {
-  await lookupCommand(shipped)
+  const { command, settings } = lookupCommand(shipped);
+  await command
     .action(async ({ ids, beaconUrl }) => {
       try {
-        const results = await fetchValidatorExecutionAddress(ids, beaconUrl);
+        const results = await fetchValidatorExecutionAddress(ids, beaconUrl, {
+          timeoutMs: settings.request_timeout_ms,
+        });
         console.log("Validator Execution Addresses:");
         for (const [id, address] of Object.entries(results)) {
           console.log(`- ID ${id}: ${address}`);

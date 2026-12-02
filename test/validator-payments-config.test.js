@@ -137,9 +137,7 @@ describe("readConfig", () => {
      *  it sets SLOTS_PER_EPOCH to 32, and MAX_EFFECTIVE_BALANCE to
      *  32,000,000,000,000,000 gwei, 32,000,000 PLS.
      */
-    const config = readConfig(
-      new URL("../get-validator-payments/config.json", import.meta.url),
-    );
+    const config = readConfig(path.join(folder, "none.json"));
     assert.equal(config.slot_interval_seconds, 10);
     assert.equal(config.gwei_to_pls, 1000000000);
     assert.equal(config.slots_per_epoch, 32);

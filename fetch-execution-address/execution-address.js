@@ -12,12 +12,13 @@
  * validator is looked up directly, by public key or index, at the finalized
  * state, so nothing is scanned. A validator that cannot be looked up gets
  * the error in place of its address, and the others are still looked up;
- * a lookup the beacon node gives no answer to within REQUEST_TIMEOUT_MS,
- * its body included, counts as one that cannot be (crypto-price-fetchers'
- * `fetchWithinTimeLimit`).
+ * a lookup the beacon node gives no answer to within the time limit the
+ * caller gives, its body included, counts as one that cannot be
+ * (crypto-price-fetchers' `fetchWithinTimeLimit`).
  *
  * The beacon node's api asked unless the command line names another is
- * `beacon_url` in the settings: the shipped defaults,
+ * `beacon_url` in the settings, and the time limit on a lookup is
+ * `request_timeout_ms` there: the shipped defaults,
  * `config-example.json` beside this file, which git keeps and which holds
  * every setting, with `config.json`, beside it, which git ignores, laid
  * over them. crypto-price-fetchers' `readSettingsFile`
@@ -44,11 +45,17 @@ const SHIPPED_FILE = fileURLToPath(
 /** The settings laid over the shipped defaults, beside this file, which git ignores. */
 const SETTINGS_FILE = fileURLToPath(new URL("./config.json", import.meta.url));
 
-/** The JSON Schema of config.json: the beacon node's api, and no other key. */
+/**
+ * The JSON Schema of config.json: the beacon node's api, how long a
+ * lookup may go without an answer, and no other key.
+ */
 export const SETTINGS_SCHEMA = Object.freeze({
   type: "object",
   additionalProperties: false,
-  properties: { beacon_url: KINDS.url },
+  properties: {
+    beacon_url: KINDS.url,
+    request_timeout_ms: KINDS.timeLimitMs,
+  },
 });
 
 /** The JSON Schema of the shipped defaults: `SETTINGS_SCHEMA`, with every setting required. */
@@ -62,7 +69,7 @@ const SHIPPED_SCHEMA = Object.freeze({
  * setting required.
  *
  * @param {string} [file] - The shipped defaults: `config-example.json` beside this file, unless a test names another
- * @returns {{beacon_url: string}} The settings
+ * @returns {{beacon_url: string, request_timeout_ms: number}} The settings
  * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, a setting left out among them, every problem listed
  */
 export function readShippedSettings(file = SHIPPED_FILE) {
@@ -77,9 +84,9 @@ export function readShippedSettings(file = SHIPPED_FILE) {
  * Lays the settings of config.json over the shipped defaults, once
  * config.json holds to the schema; a missing one gives none.
  *
- * @param {{beacon_url: string}} shipped - The shipped defaults (`readShippedSettings`)
+ * @param {{beacon_url: string, request_timeout_ms: number}} shipped - The shipped defaults (`readShippedSettings`)
  * @param {string} [file] - `config.json` beside this file, unless a test names another
- * @returns {{beacon_url: string}} The settings
+ * @returns {{beacon_url: string, request_timeout_ms: number}} The settings
  * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schema finds, every problem listed
  */
 export function readSettings(shipped, file = SETTINGS_FILE) {
@@ -89,9 +96,6 @@ export function readSettings(shipped, file = SETTINGS_FILE) {
   });
   return { ...shipped, ...own };
 }
-
-/** How long a lookup may go without an answer, in milliseconds, unless the caller sets another: 30 seconds, as the payments calculator's requests. */
-export const REQUEST_TIMEOUT_MS = 30000;
 
 /** What a validator whose withdrawal credentials name no address gets. */
 export const NOT_SET =
@@ -114,13 +118,13 @@ export function executionAddressOf(withdrawalCredentials) {
  *
  * @param {string[]} ids - The validators, by public key or index
  * @param {string} beaconUrl - The beacon node's api
- * @param {{timeoutMs: number}} [options] - How long a lookup may go without an answer, in milliseconds
+ * @param {{timeoutMs: number}} options - How long a lookup may go without an answer, in milliseconds: the settings' request_timeout_ms
  * @returns {Promise<Object<string, string>>} Each validator's address, `NOT_SET`, or the error that stopped its lookup
  */
 export async function fetchValidatorExecutionAddress(
   ids,
   beaconUrl,
-  { timeoutMs = REQUEST_TIMEOUT_MS } = {},
+  { timeoutMs },
 ) {
   const results = {};
   for (const id of ids) {

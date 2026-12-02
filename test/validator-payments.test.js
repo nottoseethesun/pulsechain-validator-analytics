@@ -140,7 +140,7 @@ describe("getValidatorPayments", () => {
   it("counts in full a partial withdrawal of the size PulseChain pays today, with the settings shipped", async () => {
     // 2,377.373560479 PLS, a withdrawal at slot 11150968 on PulseChain
     const shipped = readConfig(
-      new URL("../get-validator-payments/config.json", import.meta.url),
+      new URL("../get-validator-payments/config-example.json", import.meta.url),
     );
     const standIn = await startStandInPulseChain(
       paymentsChain({

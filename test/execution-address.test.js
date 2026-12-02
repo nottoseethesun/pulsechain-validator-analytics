@@ -17,7 +17,6 @@ import {
   NOT_SET,
   readSettings,
   readShippedSettings,
-  REQUEST_TIMEOUT_MS,
 } from "../fetch-execution-address/execution-address.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
 
@@ -84,6 +83,7 @@ describe("fetchValidatorExecutionAddress", () => {
     const results = await fetchValidatorExecutionAddress(
       [String(WITH_ADDRESS.index), WITHOUT_ADDRESS.pubkey],
       standIn.beaconUrl,
+      { timeoutMs: SHIPPED.request_timeout_ms },
     );
     assert.deepEqual(results, {
       [WITH_ADDRESS.index]: ADDRESS_NAMED,
@@ -100,6 +100,7 @@ describe("fetchValidatorExecutionAddress", () => {
     const results = await fetchValidatorExecutionAddress(
       ["999", String(WITH_ADDRESS.index)],
       standIn.beaconUrl,
+      { timeoutMs: SHIPPED.request_timeout_ms },
     );
     assert.deepEqual(results, {
       999: "Error: HTTP error! Status: 404 for validator ID: 999",
@@ -134,9 +135,10 @@ describe("the lookup's settings", () => {
     return file;
   }
 
-  it("ship PulseChain's own beacon api in config-example.json, read as the shipped defaults", () => {
+  it("ship PulseChain's own beacon api, and 30 seconds for a lookup, as the payments calculator gives a request, in config-example.json, read as the shipped defaults", () => {
     assert.deepEqual(readShippedSettings(), {
       beacon_url: "https://rpc-beacon.pulsechain.com",
+      request_timeout_ms: 30000,
     });
     assert.deepEqual(readShippedSettings(), SHIPPED);
   });
@@ -151,16 +153,19 @@ describe("the lookup's settings", () => {
       JSON.stringify({ beacon_url: "http://localhost:5052" }),
     );
     assert.deepEqual(readSettings(SHIPPED, own), {
+      ...SHIPPED,
       beacon_url: "http://localhost:5052",
     });
   });
 
-  it("refuse shipped defaults that leave the beacon api out, and a config.json with a key no setting has or a value of the wrong kind, listing every problem", () => {
+  it("refuse shipped defaults that leave a setting out, and a config.json with a key no setting has or a value of the wrong kind, listing every problem", () => {
     assert.throws(
       () => readShippedSettings(write("config-example.json", "{}")),
       {
-        message:
+        message: [
           "fetch-execution-address/config-example.json → beacon_url is missing",
+          "fetch-execution-address/config-example.json → request_timeout_ms is missing",
+        ].join("\n"),
       },
     );
     const wrong = write(
@@ -177,8 +182,7 @@ describe("the lookup's settings", () => {
 });
 
 describe("fetchValidatorExecutionAddress, against a beacon node that does not answer", () => {
-  it("gives up after the time limit, 30 seconds unless another is set, giving the error in place of the address", async () => {
-    assert.equal(REQUEST_TIMEOUT_MS, 30000);
+  it("gives up after the time limit it is given, giving the error in place of the address", async () => {
     const standIn = await startStandInPulseChain({
       validators: [WITH_ADDRESS],
       stalled: true,
