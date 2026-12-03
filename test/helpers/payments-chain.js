@@ -83,12 +83,13 @@ export function paymentsChain({
 }
 
 /**
- * The settings a run against the stand-in takes: hour-long slots, 32 to an
- * epoch, as on PulseChain, so epoch 1 starts at slot 32; a stake of 32 PLS,
- * which keeps the tests' amounts short; and retries a millisecond apart.
+ * The settings a run against the stand-in takes, every one of them:
+ * hour-long slots, 32 to an epoch, as on PulseChain, so epoch 1 starts at
+ * slot 32; a stake of 32 PLS, which keeps the tests' amounts short;
+ * retries a millisecond apart; and the shipped time limit on a request.
  *
  * @param {{beaconUrl: string, rpcUrl: string}} standIn - The stand-in
- * @returns {Object} The settings, as config.json names them
+ * @returns {Object} The settings, as readConfig gives them
  */
 export function paymentsConfig(standIn) {
   return {
@@ -100,5 +101,6 @@ export function paymentsConfig(standIn) {
     slots_per_epoch: 32,
     concurrency: 8,
     retry_delay_ms: 1,
+    request_timeout_ms: 30000,
   };
 }

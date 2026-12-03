@@ -2,13 +2,15 @@
  * @fileoverview Client module for the PulseChain validator payments calculator.
  *
  * This script acts as a command-line client for the getValidatorPayments function.
- * It parses user input from command-line arguments, with commander, reads config.json from the
- * working directory, and calls the function with the provided parameters.
+ * It parses user input from command-line arguments, with commander, reads the settings, the shipped
+ * defaults with config.json from the working directory laid over them, and calls the function with
+ * the provided parameters.
  *
  * Installation:
  * - Run `npm ci` to install dependencies (commander, for the command line, and crypto-price-fetchers). Node.js 24 or later.
- * - Run via the repo's bin/end-user/get-validator-payments.js, from the folder that holds config.json, this
- *   one: node ../bin/end-user/get-validator-payments.js --ids=<public-key>,12345 --start=2025-01-01 --end=2025-11-04
+ * - Run via the repo's bin/end-user/get-validator-payments.js, from the folder that holds your own config.json, if
+ *   you keep one, beside the shipped config-example.json, this one:
+ *   node ../bin/end-user/get-validator-payments.js --ids=<public-key>,12345 --start=2025-01-01 --end=2025-11-04
  *
  * Usage:
  * - --ids: Comma-separated list of validator IDs (public keys, 0x and 96 hex digits, or indices like '12345') (required).
@@ -35,9 +37,11 @@ import {
 const HELP_AFTER = `
 The start date is counted; the end date is not, so --start must come
 before --end. The totals are PLS, as exact decimal text. The settings are
-in config.json, in the folder it runs in, so the examples run in
-get-validator-payments/, which holds it. See the file header of
-fetch-validator-payments.js for details.
+the shipped defaults, config-example.json in get-validator-payments/,
+with config.json, in the folder it runs in, laid over them, so the
+examples run in get-validator-payments/, where your own config.json, if
+you keep one, lies beside the shipped config-example.json. See the file
+header of fetch-validator-payments.js for details.
 
 Examples:
   What two validators were paid in October 2026, by address:

@@ -42,13 +42,16 @@ npm start -- --ids 12345 --start 2026-11-20 --end 2026-11-21
 
 ## Config
 
-The calculator reads its settings from `config.json` in the folder it runs
-in: the beacon api, through which a consensus-layer node answers, and the
-rpc endpoint, through which an execution-layer node answers, that it asks,
-the seconds per slot, and how many slots it asks at once, among others. The
-file header of `fetch-validator-payments.js` describes them. The file is
-checked against its JSON Schema, `SETTINGS_SCHEMA` in
-`fetch-validator-payments.js`, before the calculator takes a setting: a
-setting missing, a key the schema does not name, such as a misspelled one,
-or a value of the wrong kind stops the run, with every problem listed. The
-parent folder's README lists other public rpc endpoints.
+The calculator's settings are the beacon api, through which a
+consensus-layer node answers, and the rpc endpoint, through which an
+execution-layer node answers, that it asks, the seconds per slot, and how
+many slots it asks at once, among others. The file header of
+`fetch-validator-payments.js` describes them. Their shipped defaults are
+in `config-example.json`, in this folder, which holds every setting. A
+setting in `config.json`, in the folder the calculator runs in, takes the
+place of the same one there. Each file is checked against its JSON Schema,
+`SETTINGS_SCHEMA` in `fetch-validator-payments.js`, before the calculator
+takes a setting: a key the schema does not name, such as a misspelled one,
+a value of the wrong kind, or a setting the shipped defaults leave out
+stops the run, with every problem listed. The parent folder's README lists
+other public rpc endpoints.

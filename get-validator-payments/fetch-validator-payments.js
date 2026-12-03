@@ -4,7 +4,8 @@
  *
  * This script scans the PulseChain beacon chain slots in a given date range to compute totals for
  * consensus layer payments (via withdrawals, less the stake a full exit returns) and execution layer
- * payments (via priority fees from proposed blocks). It uses the g4mm4.io APIs for data fetching.
+ * payments (via priority fees from proposed blocks). It asks the beacon node's api and the rpc endpoint its settings
+ * name: the shipped defaults in config-example.json, with config.json laid over them.
  *
  * A validator's stake, 32,000,000 PLS on PulseChain, is a deposit, not a payment. Every withdrawal
  * before the validator's withdrawable epoch is a partial withdrawal, of what its balance holds above
@@ -21,25 +22,31 @@
  * validator public keys or indices, and config is the settings that readConfig() reads.
  *
  * Configuration:
- * - readConfig() loads major configuration values (e.g., API endpoints, concurrency) from a `config.json`
- *   file in the working directory; getValidatorPayments reads it when no config is passed. Before the
- *   calculator takes a setting, readConfig checks the file against SETTINGS_SCHEMA, its JSON Schema, a
- *   description in JSON of the keys the file may hold and the kind of value each takes, with
- *   crypto-price-fetchers' readSettingsFile, as LP Ranger checks its settings: a missing file, one that
- *   is not JSON, a setting missing, a key the schema does not name, or a value of the wrong kind stops
- *   the run, with every problem listed.
+ * - readConfig() loads major configuration values (e.g., API endpoints, concurrency): the shipped
+ *   defaults, `config-example.json` beside this file, which holds every setting, with a `config.json`
+ *   file in the working directory laid over them, each setting there taking the place of the same one;
+ *   getValidatorPayments reads them when no config is passed. Before the calculator takes a setting,
+ *   readConfig checks each file against SETTINGS_SCHEMA, its JSON Schema, a description in JSON of the
+ *   keys the file may hold and the kind of value each takes, with crypto-price-fetchers' shared reader
+ *   of settings files, which every tool of the owner's projects reads its settings with, as LP Ranger
+ *   checks its settings: a file that is not JSON, a key the schema does
+ *   not name, a value of the wrong kind, or a setting the shipped defaults leave out stops the run, with
+ *   every problem listed. No setting's default is written in this code, and without a config.json the
+ *   calculator runs on the shipped defaults.
  *
- * - Example config.json:
+ * - The shipped defaults, config-example.json:
  *   {
- *     "beacon_url": "https://rpc-pulsechain.g4mm4.io/beacon-api",
- *     "rpc_url": "https://rpc-pulsechain.g4mm4.io",
+ *     "beacon_url": "https://rpc-beacon.pulsechain.com",
+ *     "rpc_url": "https://rpc.pulsechain.com",
  *     "slot_interval_seconds": 10,
  *     "gwei_to_pls": 1000000000,
  *     "max_effective_balance": 32000000,
  *     "slots_per_epoch": 32,
- *     "concurrency": 90
+ *     "concurrency": 90,
+ *     "retry_delay_ms": 1000,
+ *     "request_timeout_ms": 30000
  *   }
- * - Adjust values in config.json as needed for customization.
+ * - Set, in config.json, the values that differ.
  * - "slot_interval_seconds" is the length of the chain's slots, which turns a date into a slot:
  *   10 on PulseChain, as its beacon node's /eth/v1/config/spec says (SECONDS_PER_SLOT).
  * - "gwei_to_pls" is how many gwei, the unit the beacon node gives amounts in, make a PLS: a power of
@@ -47,11 +54,11 @@
  * - "max_effective_balance" is the stake, in PLS: 32,000,000 on PulseChain, as the spec's
  *   MAX_EFFECTIVE_BALANCE, 32,000,000,000,000,000 gwei, says. "slots_per_epoch" turns the
  *   validator's withdrawable epoch into a slot: 32 on PulseChain (SLOTS_PER_EPOCH).
- * - An optional "retry_delay_ms" sets the wait before a failed request is tried again, times its
- *   attempt: 1000 when absent, and at most 536870911, so the longest wait, after the 4th attempt, is
- *   one Node's timers keep. No wait follows the last attempt.
- * - An optional "request_timeout_ms" sets how long a request may take, its whole answer read, before
- *   it counts as failed: 30000 when absent, and at most 2147483647, the longest Node's timers keep.
+ * - "retry_delay_ms" sets the wait before a failed request is tried again, times its attempt: at most
+ *   536870911, so the longest wait, after the 4th attempt, is one Node's timers keep. No wait follows
+ *   the last attempt.
+ * - "request_timeout_ms" sets how long a request may take, its whole answer read, before it counts as
+ *   failed: at most 2147483647, the longest Node's timers keep.
  *
  * Usage:
  *
@@ -92,8 +99,9 @@
  * for a list of possible RPC providers.
  */
 
+import { fileURLToPath } from "node:url";
 import { dayStartSeconds } from "crypto-price-fetchers/lib/calendar-day";
-import { readSettingsFile } from "crypto-price-fetchers/lib/settings-file";
+import { readLaidSettings } from "crypto-price-fetchers/lib/settings-file";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { decimalFromRaw } from "crypto-price-fetchers/summ-csv";
@@ -102,14 +110,13 @@ import {
   LONGEST_TIME_LIMIT_MS,
 } from "crypto-price-fetchers/lib/time-limited-fetch";
 
-/** How long a request may take, its whole answer read, in ms, unless config.json sets request_timeout_ms. */
-const DEFAULT_REQUEST_TIMEOUT_MS = 30000;
+/** The shipped defaults, beside this file, which git keeps: every setting, with its default. */
+const SHIPPED_FILE = fileURLToPath(
+  new URL("./config-example.json", import.meta.url),
+);
 
 /** How many times a failed request is tried again. */
 const RETRIES = 4;
-
-/** The wait before a failed request is tried again, times its attempt, in ms, unless config.json sets retry_delay_ms. */
-const DEFAULT_RETRY_DELAY_MS = 1000;
 
 /** The longest retry_delay_ms: its wait after the last attempt but one, RETRIES times it, is one Node's timers keep. */
 const LONGEST_RETRY_DELAY_MS = Math.floor(LONGEST_TIME_LIMIT_MS / RETRIES);
@@ -137,21 +144,13 @@ const GWEI_TO_PLS_KIND = Object.freeze({
 
 /**
  * The JSON Schema of config.json: each setting the calculator reads, of
- * its kind, built from crypto-price-fetchers' kinds of value; every one
- * required but retry_delay_ms and request_timeout_ms, and no other key.
+ * its kind, built from crypto-price-fetchers' kinds of value, every one
+ * of which config.json may leave out, for the shipped default, and no
+ * other key.
  */
 export const SETTINGS_SCHEMA = Object.freeze({
   type: "object",
   additionalProperties: false,
-  required: [
-    "beacon_url",
-    "rpc_url",
-    "slot_interval_seconds",
-    "gwei_to_pls",
-    "max_effective_balance",
-    "slots_per_epoch",
-    "concurrency",
-  ],
   properties: {
     beacon_url: KINDS.url,
     rpc_url: KINDS.url,
@@ -166,24 +165,29 @@ export const SETTINGS_SCHEMA = Object.freeze({
 });
 
 /**
- * Reads the settings from config.json, once crypto-price-fetchers'
- * `readSettingsFile` has checked the file against `SETTINGS_SCHEMA`.
+ * Reads the settings: the shipped defaults, with config.json laid over
+ * them, once crypto-price-fetchers' shared reader, `readLaidSettings`,
+ * has checked each file against its schema, every setting required of
+ * the shipped defaults.
  *
- * @param {string|URL} [file='config.json'] - The file, by default in the working directory
- * @returns {Object} The settings, as the file names them
- * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, every problem listed
+ * @param {string|URL} [file='config.json'] - The file laid over the shipped defaults, by default in the working directory; a missing one gives none
+ * @param {string|URL} [shippedFile] - The shipped defaults: `config-example.json` beside this file, unless a test names another
+ * @returns {Object} The settings, every one of them
+ * @throws {Error} When a file cannot be read, is not JSON, or has a problem its schema finds, a setting the shipped defaults leave out among them, or the shipped defaults are missing, every problem listed
  */
-export function readConfig(file = "config.json") {
-  return readSettingsFile(file, {
-    required: true,
+export function readConfig(file = "config.json", shippedFile = SHIPPED_FILE) {
+  return readLaidSettings({
+    shippedFile,
+    ownFile: file,
     schema: SETTINGS_SCHEMA,
-    name: "config.json",
+    shippedName: "get-validator-payments/config-example.json",
+    ownName: "config.json",
   });
 }
 
 /**
- * Sends a request and reads its whole answer, within the time limit:
- * config.json's request_timeout_ms, or DEFAULT_REQUEST_TIMEOUT_MS. A
+ * Sends a request and reads its whole answer, within the time limit,
+ * request_timeout_ms. A
  * request whose answer, its body included, is not all there by then fails,
  * as one that gets no answer does, with an error that names its url
  * (crypto-price-fetchers' `fetchWithinTimeLimit`).
@@ -196,7 +200,7 @@ export function readConfig(file = "config.json") {
  */
 function fetchWithTimeout(scan, url, options = {}) {
   return fetchWithinTimeLimit(url, options, {
-    timeoutMs: scan.config.request_timeout_ms ?? DEFAULT_REQUEST_TIMEOUT_MS,
+    timeoutMs: scan.config.request_timeout_ms,
   });
 }
 
@@ -212,18 +216,12 @@ const RETRY_IO = Object.freeze({
  * Logs success after retries if applicable.
  * @param {Function} fn - The async function to retry.
  * @param {number} retries - Number of retries.
- * @param {string} [context=''] - Optional context for logging (e.g., 'processing slot 123').
- * @param {number} [delayMs=DEFAULT_RETRY_DELAY_MS] - The wait before the next attempt, times the attempt.
+ * @param {string} context - Context for logging (e.g., 'processing slot 123'), or '' for none.
+ * @param {number} delayMs - The wait before the next attempt, times the attempt: the settings' retry_delay_ms.
  * @param {{wait: function(number): Promise<void>, log: function(*): void, warn: function(string): void}} [io=RETRY_IO] - How it waits, logs a whole error or a success after a failure, and warns of a failed attempt: a timer and the console, unless a test reads them
  * @returns {Promise<any>} The result of the function.
  */
-export async function retry(
-  fn,
-  retries = RETRIES,
-  context = "",
-  delayMs = DEFAULT_RETRY_DELAY_MS,
-  io = RETRY_IO,
-) {
+export async function retry(fn, retries, context, delayMs, io = RETRY_IO) {
   let lastError;
   let attempt = 1;
   for (; attempt <= retries + 1; attempt++) {
@@ -650,7 +648,7 @@ function plsTexts(totals, decimals) {
  * @param {string[]} ids - Array of validator IDs: public keys (e.g., '0xabc...') or indices (e.g., '12345').
  * @param {string} startDate - Start date in 'YYYY-MM-DD' UTC format.
  * @param {string} endDate - End date in 'YYYY-MM-DD' UTC format.
- * @param {Object} [config=readConfig()] - The settings, as config.json names them
+ * @param {Object} [config=readConfig()] - The settings, every one of them, as readConfig gives them
  * @returns {Promise<{consensus: Object.<string, string>, execution: Object.<string, string>}>}
  *          Object with consensus and execution totals by address, in PLS, as exact decimal text.
  */
@@ -668,10 +666,10 @@ export async function getValidatorPayments(
       throw new Error("Invalid date format provided.");
     }
 
-    const delayMs = config.retry_delay_ms ?? DEFAULT_RETRY_DELAY_MS;
     const settings = {
       config,
-      retrying: (fn, context) => retry(fn, RETRIES, context, delayMs),
+      retrying: (fn, context) =>
+        retry(fn, RETRIES, context, config.retry_delay_ms),
     };
 
     // Fetch genesis time with retries

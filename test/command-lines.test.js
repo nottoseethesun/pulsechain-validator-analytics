@@ -13,6 +13,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +29,10 @@ import {
   WITHDRAWAL_ADDRESS_EIP55,
 } from "./helpers/payments-chain.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
+import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "crypto-price-fetchers/lib/stand-in-settings";
 
 const execFileAsync = promisify(execFile);
 
@@ -43,13 +48,29 @@ const PAYMENTS = fileURLToPath(
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /**
+ * The owner's settings files a run of a tool from the repo could read,
+ * each handed to it empty through crypto-price-fetchers' preload of
+ * stand-in settings: the address lookup's `config.json`, beside its files,
+ * and the top `config.json`, which the payments calculator reads when it
+ * runs in the repo's top folder. A run in a temp folder of the test's own
+ * reads the `config.json` the test writes there.
+ */
+const NO_OWN_SETTINGS = Object.freeze(
+  standInSettings({
+    [path.join(REPO_TOP, "fetch-execution-address", "config.json")]: "{}",
+    [path.join(REPO_TOP, "config.json")]: "{}",
+  }),
+);
+
+/**
  * Runs a tool's start file with `--help` as a checkout runs it after
  * `npm ci` in the tool's folder alone: from a copy of the start file in the
  * `bin/end-user/` of a temp folder, beside links to the tool's folder and to
  * `lib/`, the code both tools share, with no packages of the top folder's
  * to resolve from. `--preserve-symlinks` keeps the links' paths, so the
  * tool's modules look for packages in the tool's folder, through the link,
- * and in no folder of the repo.
+ * and in no folder of the repo. The tool reads the owner's settings files
+ * empty (`NO_OWN_SETTINGS`), though it reads them through a link.
  *
  * @param {string} startFile - The start file's name in `bin/end-user/`
  * @param {string} toolFolder - The tool's folder, from the repo's top
@@ -71,9 +92,79 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
       process.execPath,
       [
         "--preserve-symlinks",
+        "--import",
+        STAND_IN_SETTINGS_PRELOAD,
         path.join(top, "bin", "end-user", startFile),
         "--help",
       ],
+      {
+        cwd: top,
+        env: { ...process.env, ...NO_OWN_SETTINGS },
+        encoding: "utf8",
+        timeout: 30000,
+      },
+    );
+  } finally {
+    for (const link of links) if (fs.existsSync(link)) fs.unlinkSync(link);
+    fs.rmSync(top, { recursive: true, force: true });
+  }
+}
+
+/** The address lookup's folder, and its shipped defaults, as committed. */
+const LOOKUP_FOLDER = path.join(REPO_TOP, "fetch-execution-address");
+
+/**
+ * The address lookup's shipped defaults as committed, with a beacon api of
+ * the test's own, which no code holds, so a help that shows it shows the
+ * default read from config-example.json.
+ */
+const MOVED_LOOKUP_SHIPPED = Object.freeze({
+  ...JSON.parse(
+    fs.readFileSync(path.join(LOOKUP_FOLDER, "config-example.json"), "utf8"),
+  ),
+  beacon_url: "https://beacon.moved.example",
+});
+
+/**
+ * Tells whether a help shows a default, wherever commander wraps the
+ * help's lines.
+ *
+ * @param {string} help - The help
+ * @param {string} value - The default, as commander writes it, such as '"http://localhost:5052"'
+ * @returns {boolean} Whether it shows `(default: <value>)`
+ */
+function showsDefault(help, value) {
+  return help.replace(/\s+/g, " ").includes(`(default: ${value})`);
+}
+
+/**
+ * Runs a copy of the address lookup with settings files of the test's
+ * own. The lookup reads the files beside its own files, files of the
+ * repo, so the copy is its code, package.json and committed
+ * config-example.json, in a temp folder, beside a link to `lib/`, with a
+ * link to its `node_modules`, and the files given written into it.
+ *
+ * @param {Object<string, string>} files - The text of each settings file to write into the copy, by name
+ * @param {string[]} args - The arguments
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} The run
+ */
+function runLookupCopy(files, args) {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), "pva-lookup-"));
+  const copy = path.join(top, "fetch-execution-address");
+  const links = [path.join(copy, "node_modules"), path.join(top, "lib")];
+  try {
+    fs.mkdirSync(copy);
+    for (const file of fs.readdirSync(LOOKUP_FOLDER)) {
+      if (/\.js$|^package\.json$|^config-example\.json$/.test(file))
+        fs.copyFileSync(path.join(LOOKUP_FOLDER, file), path.join(copy, file));
+    }
+    for (const [name, text] of Object.entries(files))
+      fs.writeFileSync(path.join(copy, name), text);
+    fs.symlinkSync(path.join(LOOKUP_FOLDER, "node_modules"), links[0], "dir");
+    fs.symlinkSync(path.join(REPO_TOP, "lib"), links[1], "dir");
+    return spawnSync(
+      process.execPath,
+      [path.join(copy, "fetch-execution-address.js"), ...args],
       { cwd: top, encoding: "utf8", timeout: 30000 },
     );
   } finally {
@@ -83,7 +174,8 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
 }
 
 /**
- * Runs a command line.
+ * Runs a command line, which reads the owner's settings files empty
+ * (`NO_OWN_SETTINGS`).
  *
  * @param {string} script - The command line
  * @param {string[]} args - Its arguments
@@ -94,8 +186,8 @@ async function run(script, args, cwd) {
   try {
     const { stdout, stderr } = await execFileAsync(
       process.execPath,
-      [script, ...args],
-      { cwd, timeout: 30000 },
+      ["--import", STAND_IN_SETTINGS_PRELOAD, script, ...args],
+      { cwd, env: { ...process.env, ...NO_OWN_SETTINGS }, timeout: 30000 },
     );
     return { code: 0, stdout, stderr };
   } catch (error) {
@@ -114,11 +206,18 @@ describe("bin/end-user/fetch-execution-address.js", () => {
     await standIn.close();
   });
 
-  it("answers --help on stdout, with exit code 0", async () => {
-    const ended = await run(EXECUTION_ADDRESS, ["--help"]);
-    assert.equal(ended.code, 0);
+  it("answers --help on stdout, with exit code 0, --beacon-url's default the shipped one, read from config-example.json", () => {
+    const ended = runLookupCopy(
+      { "config-example.json": JSON.stringify(MOVED_LOOKUP_SHIPPED) },
+      ["--help"],
+    );
+    assert.equal(ended.status, 0, ended.stderr);
     assert.match(ended.stdout, /^Usage: fetch-execution-address \[options\]/);
     assert.match(ended.stdout, /Exit codes:/);
+    assert.ok(
+      showsDefault(ended.stdout, `"${MOVED_LOOKUP_SHIPPED.beacon_url}"`),
+      ended.stdout,
+    );
   });
 
   it("prints each validator's address, in EIP-55's mixed case, from the beacon api --beacon-url names", async () => {
@@ -159,6 +258,77 @@ describe("bin/end-user/fetch-execution-address.js", () => {
     assert.match(
       ended.stderr,
       /Each validator is a public key, 0x and 96 hex digits, or an index/,
+    );
+  });
+});
+
+describe("the address lookup, with a settings file it refuses", () => {
+  it("shows the shipped default, read from config-example.json, in --help when config.json is refused, and stops any other run on its problems", () => {
+    const refused = { "config.json": '{ "beacon_url": "localhost:5052" }' };
+    const help = runLookupCopy(
+      {
+        ...refused,
+        "config-example.json": JSON.stringify(MOVED_LOOKUP_SHIPPED),
+      },
+      ["--help"],
+    );
+    assert.equal(help.status, 0, help.stderr);
+    assert.ok(
+      showsDefault(help.stdout, `"${MOVED_LOOKUP_SHIPPED.beacon_url}"`),
+      help.stdout,
+    );
+    const stopped = runLookupCopy(refused, [`--ids=${OURS.index}`]);
+    assert.equal(stopped.status, 1);
+    assert.equal(
+      stopped.stderr,
+      'Error: fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"\n',
+    );
+  });
+
+  it("gives up on the beacon api after the time limit its settings give, request_timeout_ms, printing the error in the validator's place", async () => {
+    const stalled = http.createServer(() => {});
+    await new Promise((resolve) => stalled.listen(0, "127.0.0.1", resolve));
+    try {
+      const ended = runLookupCopy(
+        {
+          "config.json": JSON.stringify({
+            beacon_url: `http://127.0.0.1:${stalled.address().port}`,
+            request_timeout_ms: 200,
+          }),
+        },
+        [`--ids=${OURS.index}`],
+      );
+      assert.equal(ended.status, 0, ended.stderr);
+      assert.match(
+        ended.stdout,
+        /- ID \d+: Error: the beacon node gave no answer within 0\.2 seconds\n/,
+      );
+    } finally {
+      stalled.closeAllConnections();
+      await new Promise((resolve) => stalled.close(resolve));
+    }
+  });
+
+  it("takes config.json's beacon api in place of the shipped one", () => {
+    const own = { "config.json": '{ "beacon_url": "http://localhost:5052" }' };
+    const help = runLookupCopy(own, ["--help"]);
+    assert.equal(help.status, 0, help.stderr);
+    assert.ok(
+      showsDefault(help.stdout, '"http://localhost:5052"'),
+      help.stdout,
+    );
+  });
+
+  it("stops every run, --help among them, when config-example.json leaves the beacon api out", () => {
+    const help = runLookupCopy(
+      { "config-example.json": '{ "request_timeout_ms": 30000 }' },
+      ["--help"],
+    );
+    assert.equal(help.status, 1);
+    assert.equal(help.stdout, "");
+    assert.equal(
+      help.stderr,
+      "Error: fetch-execution-address/config-example.json → beacon_url is missing\n",
     );
   });
 });

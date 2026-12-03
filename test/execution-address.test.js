@@ -8,14 +8,25 @@
 
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
-  DEFAULT_BEACON_URL,
   executionAddressOf,
   fetchValidatorExecutionAddress,
   NOT_SET,
-  REQUEST_TIMEOUT_MS,
+  readSettings,
+  readShippedSettings,
 } from "../fetch-execution-address/execution-address.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
+
+/** The lookup's shipped defaults, as committed. */
+const SHIPPED = JSON.parse(
+  fs.readFileSync(
+    new URL("../fetch-execution-address/config-example.json", import.meta.url),
+    "utf8",
+  ),
+);
 
 /** The address the first validator's credentials name, in EIP-55's mixed case. */
 const ADDRESS_NAMED = "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC";
@@ -72,6 +83,7 @@ describe("fetchValidatorExecutionAddress", () => {
     const results = await fetchValidatorExecutionAddress(
       [String(WITH_ADDRESS.index), WITHOUT_ADDRESS.pubkey],
       standIn.beaconUrl,
+      { timeoutMs: SHIPPED.request_timeout_ms },
     );
     assert.deepEqual(results, {
       [WITH_ADDRESS.index]: ADDRESS_NAMED,
@@ -88,24 +100,89 @@ describe("fetchValidatorExecutionAddress", () => {
     const results = await fetchValidatorExecutionAddress(
       ["999", String(WITH_ADDRESS.index)],
       standIn.beaconUrl,
+      { timeoutMs: SHIPPED.request_timeout_ms },
     );
     assert.deepEqual(results, {
       999: "Error: HTTP error! Status: 404 for validator ID: 999",
       [WITH_ADDRESS.index]: ADDRESS_NAMED,
     });
   });
+});
 
-  it("asks g4mm4's beacon api unless another is named", () => {
-    assert.equal(
-      DEFAULT_BEACON_URL,
-      "https://rpc-pulsechain.g4mm4.io/beacon-api",
+describe("the lookup's settings", () => {
+  let folder;
+
+  before(() => {
+    folder = fs.mkdtempSync(
+      path.join(os.tmpdir(), "pulsechain-validator-analytics-lookup-"),
     );
+  });
+
+  after(() => {
+    fs.rmSync(folder, { recursive: true, force: true });
+  });
+
+  /**
+   * Writes a settings file of the test's own.
+   *
+   * @param {string} name - The file's name
+   * @param {string} text - What it holds
+   * @returns {string} Its path
+   */
+  function write(name, text) {
+    const file = path.join(folder, name);
+    fs.writeFileSync(file, text);
+    return file;
+  }
+
+  it("ship PulseChain's own beacon api, and 30 seconds for a lookup, as the payments calculator gives a request, in config-example.json, read as the shipped defaults", () => {
+    assert.deepEqual(readShippedSettings(), {
+      beacon_url: "https://rpc-beacon.pulsechain.com",
+      request_timeout_ms: 30000,
+    });
+    assert.deepEqual(readShippedSettings(), SHIPPED);
+  });
+
+  it("take the shipped beacon api when there is no config.json, and config.json's in its place", () => {
+    assert.deepEqual(
+      readSettings(SHIPPED, path.join(folder, "none.json")),
+      SHIPPED,
+    );
+    const own = write(
+      "config.json",
+      JSON.stringify({ beacon_url: "http://localhost:5052" }),
+    );
+    assert.deepEqual(readSettings(SHIPPED, own), {
+      ...SHIPPED,
+      beacon_url: "http://localhost:5052",
+    });
+  });
+
+  it("refuse shipped defaults that leave a setting out, and a config.json with a key no setting has or a value of the wrong kind, listing every problem", () => {
+    assert.throws(
+      () => readShippedSettings(write("config-example.json", "{}")),
+      {
+        message: [
+          "fetch-execution-address/config-example.json → beacon_url is missing",
+          "fetch-execution-address/config-example.json → request_timeout_ms is missing",
+        ].join("\n"),
+      },
+    );
+    const wrong = write(
+      "wrong.json",
+      JSON.stringify({ beacon_url: "localhost:5052", beaconUrl: "x" }),
+    );
+    assert.throws(() => readSettings(SHIPPED, wrong), {
+      message: [
+        "fetch-execution-address/config.json → beaconUrl is not a setting this tool reads",
+        'fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"',
+      ].join("\n"),
+    });
   });
 });
 
 describe("fetchValidatorExecutionAddress, against a beacon node that does not answer", () => {
-  it("gives up after the time limit, 30 seconds unless another is set, giving the error in place of the address", async () => {
-    assert.equal(REQUEST_TIMEOUT_MS, 30000);
+  it("gives up after the time limit it is given, giving the error in place of the address", async () => {
     const standIn = await startStandInPulseChain({
       validators: [WITH_ADDRESS],
       stalled: true,

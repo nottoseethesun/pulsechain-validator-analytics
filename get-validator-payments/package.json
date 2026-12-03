@@ -1,7 +1,7 @@
 {
   "name": "pulsechain-validator-payments",
   "version": "1.0.0",
-  "description": "Script to calculate validator payments on PulseChain for consensus and execution layers using g4mm4.io APIs.",
+  "description": "Script to calculate validator payments on PulseChain for consensus and execution layers from a beacon node's api and an rpc endpoint.",
   "main": "fetch-validator-payments.js",
   "type": "module",
   "scripts": {

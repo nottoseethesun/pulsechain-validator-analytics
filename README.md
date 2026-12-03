@@ -25,8 +25,8 @@ The tools run on Node, the program that runs JavaScript outside a
 browser. They ask a beacon node, which answers for the consensus layer,
 and an rpc endpoint, which answers for the execution layer's blocks and
 transactions through json-rpc, a format for calling a program's methods
-over the web in JSON: by default, those of g4mm4, a PulseChain node
-operator that serves public endpoints.
+over the web in JSON: by default, the public ones on PulseChain's own
+domain.
 
 ### The Scripts
 
@@ -50,7 +50,8 @@ date range, by address. Its code is the package in
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
 projects share, which [Install](#install) brings: it lists the api keys
-the top `config.json` names, saved or not, never showing a key's
+the top `config-example.json` names, or your own `config.json` beside it
+in its place, saved or not, never showing a key's
 characters, and
 saves each key typed, encrypted with your password. The tools send no key
 today, so the list is empty.
@@ -175,7 +176,8 @@ take none. Should a service that takes one be added, its key is kept in
 `api-keys.json` here, which git ignores, encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP
 Ranger, the owner's bot that manages his 9mm V3 liquidity positions,
-keeps its own. The top `config.json` lists the services under `apiKeys`;
+keeps its own. The top `config-example.json` lists the services under
+`apiKeys`, and a list in your own `config.json` beside it takes its place;
 this repo's `npm run api-keys` runs the store's key manager, which lists
 their keys, never showing their characters, and saves each one asked
 for. A key is never a setting in a file, nor a command-line argument.
@@ -220,10 +222,9 @@ npm ci --prefix fetch-execution-address
 npm ci --prefix get-validator-payments
 ```
 
-The calculator's `config.json` is a file git keeps: when a newer commit
-changes it too, `git pull` stops rather than write over your change, and
-`git stash`, then `git pull`, then `git stash pop` carries your change
-across.
+The tools' `config.json` files are yours, and git ignores them, so a pull
+leaves them as they are; a newer commit may change the shipped defaults
+in a `config-example.json`, which any setting of yours stays laid over.
 
 ### Versions of crypto-price-fetchers
 
@@ -290,9 +291,9 @@ node bin/end-user/fetch-execution-address.js --ids 12345
 This prints the execution address of one validator, by its index, run
 from the repo's top folder. `bin/end-user/fetch-execution-address.js`, the address lookup, prints the
 execution address each validator's withdrawal credentials name, read from
-the beacon node at `--beacon-url`, g4mm4's unless given. It runs from any
-folder. `npm start -- <options>`, in `fetch-execution-address/`, runs the
-same command line.
+the beacon node at `--beacon-url`, the one its settings name unless given
+([Configure](#configure)). It runs from any folder. `npm start -- <options>`,
+in `fetch-execution-address/`, runs the same command line.
 
 #### Usage of fetch-execution-address.js
 
@@ -321,10 +322,11 @@ This prints what two validators were paid in October 2026, by address.
 `bin/end-user/get-validator-payments.js`, the payments calculator, works out the
 PLS paid to the validators named, from the first day counted to the day
 the count stops before, each `YYYY-MM-DD` in UTC, by address. It reads
-its settings from `config.json` in the folder it runs in
-([Configure](#configure)), so it runs from `get-validator-payments/`,
-which holds the one shipped. `npm start -- <options>` in that folder runs
-the same command line.
+its shipped defaults beside its code, and `config.json` in the folder it
+runs in ([Configure](#configure)), so it runs from
+`get-validator-payments/`, where a `config.json` of your own, which git
+ignores, lies beside the shipped `config-example.json`.
+`npm start -- <options>` in that folder runs the same command line.
 
 #### Usage of get-validator-payments.js
 
@@ -350,7 +352,7 @@ npm start -- --ids 12345 --start 2026-11-20 --end 2026-11-21
 npm run api-keys
 ```
 
-This lists each key the top `config.json` names, saved or not, never
+This lists each key the project's `apiKeys` names, saved or not, never
 showing its characters, and asks for each one not saved: `npm run
 api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The tools send
 no key today, so it lists none.
@@ -381,14 +383,25 @@ npm run api-keys -- --help
 
 ## Configure
 
-The address lookup takes its one setting, the beacon node, from
-`--beacon-url`. The payments calculator reads `config.json` in the folder
-it runs in, `get-validator-payments/config.json` in the examples. Before it
-takes a setting, it checks the file against its JSON Schema, a
-description of the keys the file may hold and the kind of value each
-takes: a missing file, a setting missing, a key it does not read, or a
-value of the wrong kind stops the run, with every problem listed, one
-line each.
+Each tool reads its shipped defaults first: the `config-example.json` in
+its folder, which git keeps and which holds every setting the tool reads,
+each with its default. A setting in its `config.json` takes the place of
+the same one there, so that file needs only the settings you change, and
+without it the tool runs on the shipped defaults. Before a tool takes a
+setting, it checks each file against its JSON Schema, a description of the
+keys the file may hold and the kind of value each takes: a key it does not
+read, a value of the wrong kind, or a setting the shipped defaults leave
+out stops the run, with every problem listed, one line each.
+
+The address lookup has two settings: `beacon_url`, the beacon node's api
+it asks unless `--beacon-url` names another, and `request_timeout_ms`, how
+long a lookup may go without an answer before it gives its error in place
+of the address, in milliseconds, from 1 to 2147483647. Its `config.json`,
+beside `fetch-execution-address/config-example.json`, is yours, and git
+ignores it. The payments calculator reads its shipped defaults in
+`get-validator-payments/config-example.json` and `config.json` in the
+folder it runs in, `get-validator-payments/config.json` in the examples,
+which is yours too:
 
 | Setting | What it sets |
 | ------- | ------------ |
@@ -399,26 +412,24 @@ line each.
 | `max_effective_balance` | the stake, in PLS, which a full exit returns and the calculator leaves out of the payments: 32,000,000 on PulseChain |
 | `gwei_to_pls` | the gwei in one PLS, a power of ten from 1 to 10^15: 1,000,000,000 |
 | `concurrency` | how many requests it has open at once |
-| `retry_delay_ms`, optional | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep: 1000 when absent |
-| `request_timeout_ms`, optional | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep: 30000 when absent |
+| `retry_delay_ms` | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep |
+| `request_timeout_ms` | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep |
 
-The top `config.json` holds only `apiKeys`, the services whose keys the
-key store keeps: none today. Beside each `config.json` is a
-`config-example.json`, which git keeps, holding the same settings, the
-defaults the repo ships: copy it over `config.json` to go back to them.
+The top `config-example.json` holds only `apiKeys`, the services whose
+keys the key store keeps: none today. Beside each `config.json` is a
+`config-example.json`, which git keeps; every `config.json` is yours,
+which git ignores, and needs only the settings that differ.
 
 ### RPC Endpoints
 
 The calculator asks its rpc endpoint for blocks and receipts through two
 json-rpc methods, `eth_getBlockByNumber` and `eth_getTransactionReceipt`,
-which a PulseChain full node answers. Its default is g4mm4's,
-<https://rpc-pulsechain.g4mm4.io>. A busy public endpoint can turn
-requests away with HTTP 429, its rate limit. When the calculator meets
-it, lower `concurrency`, or name another endpoint in `rpc_url`, such as
-one of these public ones:
+which a PulseChain full node answers. Its default is the endpoint on
+PulseChain's own domain, <https://rpc.pulsechain.com>. A busy public
+endpoint can turn requests away with HTTP 429, its rate limit. When the
+calculator meets it, lower `concurrency`, or name another endpoint in
+`rpc_url`, such as one of these public ones:
 
-- **PulseChain**, <https://rpc.pulsechain.com>: the endpoint on
-  PulseChain's own domain.
 - **PublicNode**, <https://pulsechain-rpc.publicnode.com>: run by
   Allnodes, a company that hosts blockchain nodes.
 - **thirdweb**, <https://369.rpc.thirdweb.com>: run by thirdweb, a company

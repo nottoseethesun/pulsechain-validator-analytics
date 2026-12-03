@@ -7,7 +7,8 @@
  * The checks are crypto-price-fetchers' (`crypto-price-fetchers/lib/command-line-help`),
  * the owner's repo of code his projects share, so every repo holds its help
  * to the same rule. Each command line runs in a child process, from the
- * repo's top folder, with no way to the owner's keys; a help is printed
+ * repo's top folder, with no way to the owner's keys, and with the owner's
+ * settings files handed to it empty (`NO_OWN_SETTINGS`); a help is printed
  * before anything is asked of the chain. `COMMAND_LINES` lists the two
  * tools, the key manager and its commands, `bin/unlock-api-keys.sh`,
  * which bash runs, and the bins of
@@ -30,9 +31,28 @@ import {
   helpOf,
   helpProblems,
 } from "crypto-price-fetchers/lib/command-line-help";
+import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "crypto-price-fetchers/lib/stand-in-settings";
 
 /** The repo's top folder. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
+
+/**
+ * What each command line's help runs with: crypto-price-fetchers' preload
+ * of stand-in settings, which hands it empty the owner's settings files a
+ * help run from the repo's top could read: the address lookup's
+ * `config.json`, beside its files, and the top `config.json`, which the
+ * payments calculator reads in the folder it runs in.
+ */
+const NO_OWN_SETTINGS = Object.freeze({
+  NODE_OPTIONS: `--import=${STAND_IN_SETTINGS_PRELOAD}`,
+  ...standInSettings({
+    [path.join(REPO_TOP, "fetch-execution-address", "config.json")]: "{}",
+    [path.join(REPO_TOP, "config.json")]: "{}",
+  }),
+});
 
 /** crypto-price-fetchers' bins, by name, each with the file it runs, from its package.json. */
 const DEPENDENCY_BINS = Object.freeze(
@@ -59,16 +79,18 @@ const DEPENDENCY_BINS = Object.freeze(
  * node unless `program` names a shell, and the subcommand, if any, whose
  * help is asked for.
  */
-const COMMAND_LINES = Object.freeze([
-  { file: "bin/end-user/fetch-execution-address.js", command: [] },
-  { file: "bin/end-user/get-validator-payments.js", command: [] },
-  { file: "bin/end-user/manage-api-keys.js", command: [] },
-  { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
-  { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
-  { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
-  { file: DEPENDENCY_BINS["github-project-deps"], command: [] },
-  { file: DEPENDENCY_BINS["run-actionlint"], command: [] },
-]);
+const COMMAND_LINES = Object.freeze(
+  [
+    { file: "bin/end-user/fetch-execution-address.js", command: [] },
+    { file: "bin/end-user/get-validator-payments.js", command: [] },
+    { file: "bin/end-user/manage-api-keys.js", command: [] },
+    { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
+    { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
+    { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
+    { file: DEPENDENCY_BINS["github-project-deps"], command: [] },
+    { file: DEPENDENCY_BINS["run-actionlint"], command: [] },
+  ].map((commandLine) => ({ ...commandLine, env: NO_OWN_SETTINGS })),
+);
 
 /** Each module that declares a command, by the start file in bin/ that runs it. */
 const COMMAND_MODULES = Object.freeze({
