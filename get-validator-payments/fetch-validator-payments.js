@@ -4,7 +4,8 @@
  *
  * This script scans the PulseChain beacon chain slots in a given date range to compute totals for
  * consensus layer payments (via withdrawals, less the stake a full exit returns) and execution layer
- * payments (via priority fees from proposed blocks). It asks the beacon node's api and the rpc endpoint that config.json names.
+ * payments (via priority fees from proposed blocks). It asks the beacon node's api and the rpc endpoint its settings
+ * name: the shipped defaults in config-example.json, with config.json laid over them.
  *
  * A validator's stake, 32,000,000 PLS on PulseChain, is a deposit, not a payment. Every withdrawal
  * before the validator's withdrawable epoch is a partial withdrawal, of what its balance holds above

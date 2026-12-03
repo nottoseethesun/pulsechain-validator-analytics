@@ -13,6 +13,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,15 +87,16 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
 const LOOKUP_FOLDER = path.join(REPO_TOP, "fetch-execution-address");
 
 /**
- * The address lookup's shipped defaults, as committed.
- *
- * @returns {{beacon_url: string}} The settings
+ * The address lookup's shipped defaults as committed, with a beacon api of
+ * the test's own, which no code holds, so a help that shows it shows the
+ * default read from config-example.json.
  */
-function lookupShipped() {
-  return JSON.parse(
+const MOVED_LOOKUP_SHIPPED = Object.freeze({
+  ...JSON.parse(
     fs.readFileSync(path.join(LOOKUP_FOLDER, "config-example.json"), "utf8"),
-  );
-}
+  ),
+  beacon_url: "https://beacon.moved.example",
+});
 
 /**
  * Tells whether a help shows a default, wherever commander wraps the
@@ -176,13 +178,16 @@ describe("bin/end-user/fetch-execution-address.js", () => {
     await standIn.close();
   });
 
-  it("answers --help on stdout, with exit code 0, --beacon-url's default the shipped one", async () => {
-    const ended = await run(EXECUTION_ADDRESS, ["--help"]);
-    assert.equal(ended.code, 0);
+  it("answers --help on stdout, with exit code 0, --beacon-url's default the shipped one, read from config-example.json", () => {
+    const ended = runLookupCopy(
+      { "config-example.json": JSON.stringify(MOVED_LOOKUP_SHIPPED) },
+      ["--help"],
+    );
+    assert.equal(ended.status, 0, ended.stderr);
     assert.match(ended.stdout, /^Usage: fetch-execution-address \[options\]/);
     assert.match(ended.stdout, /Exit codes:/);
     assert.ok(
-      showsDefault(ended.stdout, `"${lookupShipped().beacon_url}"`),
+      showsDefault(ended.stdout, `"${MOVED_LOOKUP_SHIPPED.beacon_url}"`),
       ended.stdout,
     );
   });
@@ -230,12 +235,18 @@ describe("bin/end-user/fetch-execution-address.js", () => {
 });
 
 describe("the address lookup, with a settings file it refuses", () => {
-  it("shows the shipped default in --help when config.json is refused, and stops any other run on its problems", () => {
+  it("shows the shipped default, read from config-example.json, in --help when config.json is refused, and stops any other run on its problems", () => {
     const refused = { "config.json": '{ "beacon_url": "localhost:5052" }' };
-    const help = runLookupCopy(refused, ["--help"]);
+    const help = runLookupCopy(
+      {
+        ...refused,
+        "config-example.json": JSON.stringify(MOVED_LOOKUP_SHIPPED),
+      },
+      ["--help"],
+    );
     assert.equal(help.status, 0, help.stderr);
     assert.ok(
-      showsDefault(help.stdout, `"${lookupShipped().beacon_url}"`),
+      showsDefault(help.stdout, `"${MOVED_LOOKUP_SHIPPED.beacon_url}"`),
       help.stdout,
     );
     const stopped = runLookupCopy(refused, [`--ids=${OURS.index}`]);
@@ -244,6 +255,30 @@ describe("the address lookup, with a settings file it refuses", () => {
       stopped.stderr,
       'Error: fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"\n',
     );
+  });
+
+  it("gives up on the beacon api after the time limit its settings give, request_timeout_ms, printing the error in the validator's place", async () => {
+    const stalled = http.createServer(() => {});
+    await new Promise((resolve) => stalled.listen(0, "127.0.0.1", resolve));
+    try {
+      const ended = runLookupCopy(
+        {
+          "config.json": JSON.stringify({
+            beacon_url: `http://127.0.0.1:${stalled.address().port}`,
+            request_timeout_ms: 200,
+          }),
+        },
+        [`--ids=${OURS.index}`],
+      );
+      assert.equal(ended.status, 0, ended.stderr);
+      assert.match(
+        ended.stdout,
+        /- ID \d+: Error: the beacon node gave no answer within 0\.2 seconds\n/,
+      );
+    } finally {
+      stalled.closeAllConnections();
+      await new Promise((resolve) => stalled.close(resolve));
+    }
   });
 
   it("takes config.json's beacon api in place of the shipped one", () => {

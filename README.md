@@ -322,7 +322,8 @@ PLS paid to the validators named, from the first day counted to the day
 the count stops before, each `YYYY-MM-DD` in UTC, by address. It reads
 its shipped defaults beside its code, and `config.json` in the folder it
 runs in ([Configure](#configure)), so it runs from
-`get-validator-payments/`, which holds the one shipped.
+`get-validator-payments/`, where a `config.json` of your own, which git
+ignores, lies beside the shipped `config-example.json`.
 `npm start -- <options>` in that folder runs the same command line.
 
 #### Usage of get-validator-payments.js
