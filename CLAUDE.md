@@ -57,8 +57,10 @@ calculator takes a setting, `readConfig` checks each file against its
 JSON Schema, `SETTINGS_SCHEMA` in
 `get-validator-payments/fetch-validator-payments.js`, a description in JSON
 of the keys the file may hold and the kind of value each takes, with
-crypto-price-fetchers' `readSettingsFile`
-(`crypto-price-fetchers/lib/settings-file`) and its kinds of value
+crypto-price-fetchers' shared reader of settings files
+(`crypto-price-fetchers/lib/settings-file`), which every tool of the
+owner's projects reads its settings with, keeping no copy of its steps
+(the owner's rule), and its kinds of value
 (`crypto-price-fetchers/lib/settings-schema`), as LP Ranger checks its
 settings: Ajv, an npm package that checks JSON against a schema, on draft
 2020-12, strict. The address lookup checks its files the same way, against
@@ -67,14 +69,16 @@ file that is not JSON, a key the schema does not name, a value of the
 wrong kind, or a setting the shipped defaults leave out stops the run,
 with every problem listed, one line each; a value is refused, never
 corrected. A schema names only the keys its tool reads; a key is added to
-one with the owner's go-ahead. The top `config.json` holds only
-`apiKeys`, which the key store checks as it reads it. Each `config.json`
-ships with a `config-example.json` beside it, which git keeps and never
-ignores; beside the top `config.json`, which git keeps, the example holds
-the same settings, the repo's defaults, and crypto-price-fetchers'
-`configExampleProblems`, in `test/repo-checks.test.js`, holds the two to
-each other. The tools' `config.json` files are the owner's, which git
-ignores. The owner's rule is that no `config.json` is committed.
+one with the owner's go-ahead. The top `config-example.json` holds only
+`apiKeys`, which the key store checks as it reads it, with the owner's
+top `config.json` laid over it. Each `config.json` ships with a
+`config-example.json` beside it, which git keeps and never ignores, and
+every `config.json` is the owner's, which git ignores. The owner's rule is
+that no `config.json` is committed, which crypto-price-fetchers'
+`configExampleProblems`, in `test/repo-checks.test.js`, holds the repo
+to. No test reads the owner's `config.json`: a run of a tool hands it
+empty through crypto-price-fetchers' preload of stand-in settings
+(`crypto-price-fetchers/lib/stand-in-settings`).
 
 ## Keys
 

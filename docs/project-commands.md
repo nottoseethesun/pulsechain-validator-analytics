@@ -70,7 +70,7 @@ should a service that takes one be added.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the top `config.json` names, saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
+| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the project's `apiKeys` names, in the top `config-example.json` or your `config.json` beside it, saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
 
 ---
 

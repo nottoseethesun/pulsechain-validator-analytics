@@ -50,7 +50,8 @@ date range, by address. Its code is the package in
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
 projects share, which [Install](#install) brings: it lists the api keys
-the top `config.json` names, saved or not, never showing a key's
+the top `config-example.json` names, or your own `config.json` beside it
+in its place, saved or not, never showing a key's
 characters, and
 saves each key typed, encrypted with your password. The tools send no key
 today, so the list is empty.
@@ -175,7 +176,8 @@ take none. Should a service that takes one be added, its key is kept in
 `api-keys.json` here, which git ignores, encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP
 Ranger, the owner's bot that manages his 9mm V3 liquidity positions,
-keeps its own. The top `config.json` lists the services under `apiKeys`;
+keeps its own. The top `config-example.json` lists the services under
+`apiKeys`, and a list in your own `config.json` beside it takes its place;
 this repo's `npm run api-keys` runs the store's key manager, which lists
 their keys, never showing their characters, and saves each one asked
 for. A key is never a setting in a file, nor a command-line argument.
@@ -350,7 +352,7 @@ npm start -- --ids 12345 --start 2026-11-20 --end 2026-11-21
 npm run api-keys
 ```
 
-This lists each key the top `config.json` names, saved or not, never
+This lists each key the project's `apiKeys` names, saved or not, never
 showing its characters, and asks for each one not saved: `npm run
 api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The tools send
 no key today, so it lists none.
@@ -413,10 +415,10 @@ which is yours too:
 | `retry_delay_ms` | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep |
 | `request_timeout_ms` | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep |
 
-The top `config.json` holds only `apiKeys`, the services whose keys the
-key store keeps: none today. Beside each `config.json` is a
-`config-example.json`, which git keeps; beside the top `config.json`,
-which git keeps, the example holds the same settings.
+The top `config-example.json` holds only `apiKeys`, the services whose
+keys the key store keeps: none today. Beside each `config.json` is a
+`config-example.json`, which git keeps; every `config.json` is yours,
+which git ignores, and needs only the settings that differ.
 
 ### RPC Endpoints
 

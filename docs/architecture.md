@@ -148,7 +148,8 @@ in its spec (`/eth/v1/config/spec`): SECONDS_PER_SLOT 10, SLOTS_PER_EPOCH
 32, and MAX_EFFECTIVE_BALANCE 32,000,000,000,000,000 gwei, 32,000,000 PLS;
 a test holds the shipped settings to them. Before the calculator takes a
 setting, `readConfig` checks each file against its JSON Schema,
-`SETTINGS_SCHEMA`, with crypto-price-fetchers' `readSettingsFile`: a file
+`SETTINGS_SCHEMA`, with crypto-price-fetchers' shared reader of settings
+files, `readLaidSettings`: a file
 that is not JSON, a key the schema does not name, a value of the wrong
 kind, such as a `concurrency` of "two", or a setting the shipped defaults
 leave out stops the run, with every problem listed, before the chain is
@@ -163,8 +164,10 @@ The repo is ready for one all the same, through the key store of
 crypto-price-fetchers, the owner's repo of code his projects share
 ([crypto-price-fetchers](#crypto-price-fetchers)), set up as in
 pulsechain-analytics and x1-validator-analytics, the owner's other projects
-that install it: the top `config.json` lists the services whose keys the
-programs send, under `apiKeys`, empty today; this repo's `npm run api-keys`
+that install it: the top `config-example.json` lists the services whose
+keys the programs send, under `apiKeys`, empty today, and the owner's
+`config.json` beside it may list others in its place; this repo's
+`npm run api-keys`
 runs the store's key manager, and `bin/unlock-api-keys.sh`, a script in
 the repo's `bin/` and a copy of crypto-price-fetchers', keeps the password
 for a terminal. A key would be kept in `api-keys.json`, which git, the
@@ -189,9 +192,12 @@ not have, `isHttpUrl`, `endQuietlyWhenOutputCloses`, which ends a command
 line quietly when the program reading its output stops,
 `fetchWithinTimeLimit`, which sends a request and reads its whole answer
 within a time limit, naming the server when the time runs out, `eip55`,
-which writes an address in EIP-55's mixed case, `readSettingsFile` and the
-kinds of value of its settings schemas, which check `config.json` against
-its JSON Schema, and `decimalFromRaw`, which writes an amount held in a
+which writes an address in EIP-55's mixed case, the shared reader of
+settings files and the kinds of value of its settings schemas, which read
+each tool's `config-example.json` with its `config.json` laid over it and
+check them against their JSON Schema, the preload of stand-in settings
+the tests hand a tool an empty `config.json` with, in place of the
+owner's, and `decimalFromRaw`, which writes an amount held in a
 smaller unit as exact decimal text.
 `package.json` names its main branch (`#main`), and `package-lock.json`
 keeps the commit installed, which `npm ci` installs.

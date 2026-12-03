@@ -3,9 +3,11 @@
 api-keys.json
 api-keys.json.tmp
 
-# The owner's settings of the address lookup and of the payments
-# calculator, which no commit holds, each laid over its shipped defaults,
-# the config-example.json beside it, which git keeps
+# The owner's settings, which no commit holds, each laid over its shipped
+# defaults, the config-example.json beside it, which git keeps: the
+# project's, whose apiKeys the key store reads, the address lookup's and
+# the payments calculator's
+/config.json
 /fetch-execution-address/config.json
 /get-validator-payments/config.json
 

@@ -21,8 +21,9 @@
  * `request_timeout_ms` there: the shipped defaults,
  * `config-example.json` beside this file, which git keeps and which holds
  * every setting, with `config.json`, beside it, which git ignores, laid
- * over them. crypto-price-fetchers' `readSettingsFile`
- * (`crypto-price-fetchers/lib/settings-file`) reads each file and holds
+ * over them. crypto-price-fetchers' shared reader of settings files
+ * (`crypto-price-fetchers/lib/settings-file`), which every tool of the
+ * owner's projects reads its settings with, reads each file and holds
  * it to `SETTINGS_SCHEMA`, built from crypto-price-fetchers' kinds of
  * value (`crypto-price-fetchers/lib/settings-schema`), as LP Ranger checks
  * its settings: a file that is not JSON, a key the schema does not name,
@@ -33,7 +34,11 @@
 
 import { fileURLToPath } from "node:url";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
-import { readSettingsFile } from "crypto-price-fetchers/lib/settings-file";
+import {
+  laySettings,
+  readOwnSettings,
+  readShippedSettings as readShippedFile,
+} from "crypto-price-fetchers/lib/settings-file";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { fetchWithinTimeLimit } from "crypto-price-fetchers/lib/time-limited-fetch";
 
@@ -58,12 +63,6 @@ export const SETTINGS_SCHEMA = Object.freeze({
   },
 });
 
-/** The JSON Schema of the shipped defaults: `SETTINGS_SCHEMA`, with every setting required. */
-const SHIPPED_SCHEMA = Object.freeze({
-  ...SETTINGS_SCHEMA,
-  required: Object.keys(SETTINGS_SCHEMA.properties),
-});
-
 /**
  * Reads the shipped defaults, checked against the schema, with every
  * setting required.
@@ -73,10 +72,10 @@ const SHIPPED_SCHEMA = Object.freeze({
  * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, a setting left out among them, every problem listed
  */
 export function readShippedSettings(file = SHIPPED_FILE) {
-  return readSettingsFile(file, {
-    required: true,
-    schema: SHIPPED_SCHEMA,
-    name: "fetch-execution-address/config-example.json",
+  return readShippedFile({
+    shippedFile: file,
+    schema: SETTINGS_SCHEMA,
+    shippedName: "fetch-execution-address/config-example.json",
   });
 }
 
@@ -90,11 +89,12 @@ export function readShippedSettings(file = SHIPPED_FILE) {
  * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schema finds, every problem listed
  */
 export function readSettings(shipped, file = SETTINGS_FILE) {
-  const own = readSettingsFile(file, {
+  const own = readOwnSettings({
+    ownFile: file,
     schema: SETTINGS_SCHEMA,
-    name: "fetch-execution-address/config.json",
+    ownName: "fetch-execution-address/config.json",
   });
-  return { ...shipped, ...own };
+  return laySettings(shipped, own);
 }
 
 /** What a validator whose withdrawal credentials name no address gets. */

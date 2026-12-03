@@ -29,6 +29,10 @@ import {
   WITHDRAWAL_ADDRESS_EIP55,
 } from "./helpers/payments-chain.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
+import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "crypto-price-fetchers/lib/stand-in-settings";
 
 const execFileAsync = promisify(execFile);
 
@@ -44,13 +48,29 @@ const PAYMENTS = fileURLToPath(
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /**
+ * The owner's settings files a run of a tool from the repo could read,
+ * each handed to it empty through crypto-price-fetchers' preload of
+ * stand-in settings: the address lookup's `config.json`, beside its files,
+ * and the top `config.json`, which the payments calculator reads when it
+ * runs in the repo's top folder. A run in a temp folder of the test's own
+ * reads the `config.json` the test writes there.
+ */
+const NO_OWN_SETTINGS = Object.freeze(
+  standInSettings({
+    [path.join(REPO_TOP, "fetch-execution-address", "config.json")]: "{}",
+    [path.join(REPO_TOP, "config.json")]: "{}",
+  }),
+);
+
+/**
  * Runs a tool's start file with `--help` as a checkout runs it after
  * `npm ci` in the tool's folder alone: from a copy of the start file in the
  * `bin/end-user/` of a temp folder, beside links to the tool's folder and to
  * `lib/`, the code both tools share, with no packages of the top folder's
  * to resolve from. `--preserve-symlinks` keeps the links' paths, so the
  * tool's modules look for packages in the tool's folder, through the link,
- * and in no folder of the repo.
+ * and in no folder of the repo. The tool reads the owner's settings files
+ * empty (`NO_OWN_SETTINGS`), though it reads them through a link.
  *
  * @param {string} startFile - The start file's name in `bin/end-user/`
  * @param {string} toolFolder - The tool's folder, from the repo's top
@@ -72,10 +92,17 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
       process.execPath,
       [
         "--preserve-symlinks",
+        "--import",
+        STAND_IN_SETTINGS_PRELOAD,
         path.join(top, "bin", "end-user", startFile),
         "--help",
       ],
-      { cwd: top, encoding: "utf8", timeout: 30000 },
+      {
+        cwd: top,
+        env: { ...process.env, ...NO_OWN_SETTINGS },
+        encoding: "utf8",
+        timeout: 30000,
+      },
     );
   } finally {
     for (const link of links) if (fs.existsSync(link)) fs.unlinkSync(link);
@@ -147,7 +174,8 @@ function runLookupCopy(files, args) {
 }
 
 /**
- * Runs a command line.
+ * Runs a command line, which reads the owner's settings files empty
+ * (`NO_OWN_SETTINGS`).
  *
  * @param {string} script - The command line
  * @param {string[]} args - Its arguments
@@ -158,8 +186,8 @@ async function run(script, args, cwd) {
   try {
     const { stdout, stderr } = await execFileAsync(
       process.execPath,
-      [script, ...args],
-      { cwd, timeout: 30000 },
+      ["--import", STAND_IN_SETTINGS_PRELOAD, script, ...args],
+      { cwd, env: { ...process.env, ...NO_OWN_SETTINGS }, timeout: 30000 },
     );
     return { code: 0, stdout, stderr };
   } catch (error) {

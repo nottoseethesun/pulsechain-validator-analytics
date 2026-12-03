@@ -27,8 +27,9 @@
  *   file in the working directory laid over them, each setting there taking the place of the same one;
  *   getValidatorPayments reads them when no config is passed. Before the calculator takes a setting,
  *   readConfig checks each file against SETTINGS_SCHEMA, its JSON Schema, a description in JSON of the
- *   keys the file may hold and the kind of value each takes, with crypto-price-fetchers'
- *   readSettingsFile, as LP Ranger checks its settings: a file that is not JSON, a key the schema does
+ *   keys the file may hold and the kind of value each takes, with crypto-price-fetchers' shared reader
+ *   of settings files, which every tool of the owner's projects reads its settings with, as LP Ranger
+ *   checks its settings: a file that is not JSON, a key the schema does
  *   not name, a value of the wrong kind, or a setting the shipped defaults leave out stops the run, with
  *   every problem listed. No setting's default is written in this code, and without a config.json the
  *   calculator runs on the shipped defaults.
@@ -100,7 +101,7 @@
 
 import { fileURLToPath } from "node:url";
 import { dayStartSeconds } from "crypto-price-fetchers/lib/calendar-day";
-import { readSettingsFile } from "crypto-price-fetchers/lib/settings-file";
+import { readLaidSettings } from "crypto-price-fetchers/lib/settings-file";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { decimalFromRaw } from "crypto-price-fetchers/summ-csv";
@@ -163,16 +164,11 @@ export const SETTINGS_SCHEMA = Object.freeze({
   },
 });
 
-/** The JSON Schema of the shipped defaults: `SETTINGS_SCHEMA`, with every setting required. */
-const SHIPPED_SCHEMA = Object.freeze({
-  ...SETTINGS_SCHEMA,
-  required: Object.keys(SETTINGS_SCHEMA.properties),
-});
-
 /**
  * Reads the settings: the shipped defaults, with config.json laid over
- * them, once crypto-price-fetchers' `readSettingsFile` has checked each
- * file against its schema.
+ * them, once crypto-price-fetchers' shared reader, `readLaidSettings`,
+ * has checked each file against its schema, every setting required of
+ * the shipped defaults.
  *
  * @param {string|URL} [file='config.json'] - The file laid over the shipped defaults, by default in the working directory; a missing one gives none
  * @param {string|URL} [shippedFile] - The shipped defaults: `config-example.json` beside this file, unless a test names another
@@ -180,16 +176,13 @@ const SHIPPED_SCHEMA = Object.freeze({
  * @throws {Error} When a file cannot be read, is not JSON, or has a problem its schema finds, a setting the shipped defaults leave out among them, or the shipped defaults are missing, every problem listed
  */
 export function readConfig(file = "config.json", shippedFile = SHIPPED_FILE) {
-  const shipped = readSettingsFile(shippedFile, {
-    required: true,
-    schema: SHIPPED_SCHEMA,
-    name: "get-validator-payments/config-example.json",
-  });
-  const own = readSettingsFile(file, {
+  return readLaidSettings({
+    shippedFile,
+    ownFile: file,
     schema: SETTINGS_SCHEMA,
-    name: "config.json",
+    shippedName: "get-validator-payments/config-example.json",
+    ownName: "config.json",
   });
-  return { ...shipped, ...own };
 }
 
 /**
