@@ -387,7 +387,9 @@ Each tool reads its shipped defaults first: the `config-example.json` in
 its folder, which git keeps and which holds every setting the tool reads,
 each with its default. A setting in its `config.json` takes the place of
 the same one there, so that file needs only the settings you change, and
-without it the tool runs on the shipped defaults. Before a tool takes a
+without it the tool runs on the shipped defaults. To change a setting,
+copy the `config-example.json` to `config.json` in the same folder and
+edit the copy. Before a tool takes a
 setting, it checks each file against its JSON Schema, a description of the
 keys the file may hold and the kind of value each takes: a key it does not
 read, a value of the wrong kind, or a setting the shipped defaults leave
