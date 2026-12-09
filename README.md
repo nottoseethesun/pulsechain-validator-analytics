@@ -50,7 +50,8 @@ date range, by address. Its code is the package in
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
 projects share, which [Install](#install) brings: it lists the api keys
-the top `config.json` names, saved or not, never showing a key's
+the top `config-example.json` names, or your `config.json` beside it,
+saved or not, never showing a key's
 characters, and
 saves each key typed, encrypted with your password. The tools send no key
 today, so the list is empty.
@@ -175,7 +176,8 @@ take none. Should a service that takes one be added, its key is kept in
 `api-keys.json` here, which git ignores, encrypted with a password you
 choose, by crypto-price-fetchers' key store, which keeps keys as LP
 Ranger, the owner's bot that manages his 9mm V3 liquidity positions,
-keeps its own. The top `config.json` lists the services under `apiKeys`;
+keeps its own. The top `config-example.json` lists the services under
+`apiKeys`, which your `config.json` beside it may change;
 this repo's `npm run api-keys` runs the store's key manager, which lists
 their keys, never showing their characters, and saves each one asked
 for. A key is never a setting in a file, nor a command-line argument.
@@ -220,10 +222,9 @@ npm ci --prefix fetch-execution-address
 npm ci --prefix get-validator-payments
 ```
 
-The calculator's `config.json` is a file git keeps: when a newer commit
-changes it too, `git pull` stops rather than write over your change, and
-`git stash`, then `git pull`, then `git stash pop` carries your change
-across.
+`config.json` is yours: git ignores it, so `git pull` never changes it.
+To change a setting, copy `config-example.json` to `config.json` and
+edit the copy.
 
 ### Versions of crypto-price-fetchers
 
@@ -350,7 +351,8 @@ npm start -- --ids 12345 --start 2026-11-20 --end 2026-11-21
 npm run api-keys
 ```
 
-This lists each key the top `config.json` names, saved or not, never
+This lists each key the top `config-example.json` names, or your
+`config.json` beside it, saved or not, never
 showing its characters, and asks for each one not saved: `npm run
 api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The tools send
 no key today, so it lists none.
@@ -382,13 +384,14 @@ npm run api-keys -- --help
 ## Configure
 
 The address lookup takes its one setting, the beacon node, from
-`--beacon-url`. The payments calculator reads `config.json` in the folder
-it runs in, `get-validator-payments/config.json` in the examples. Before it
-takes a setting, it checks the file against its JSON Schema, a
-description of the keys the file may hold and the kind of value each
-takes: a missing file, a setting missing, a key it does not read, or a
-value of the wrong kind stops the run, with every problem listed, one
-line each.
+`--beacon-url`. The payments calculator reads its shipped defaults,
+`get-validator-payments/config-example.json`, with a `config.json` in the
+folder it runs in laid over them, `get-validator-payments/config.json` in
+the examples, which may give only some settings. Before it takes a
+setting, it checks each file against its JSON Schema, a description of
+the keys the file may hold and the kind of value each takes: a key it
+does not read, or a value of the wrong kind stops the run, with every
+problem listed, one line each.
 
 | Setting | What it sets |
 | ------- | ------------ |
@@ -402,10 +405,11 @@ line each.
 | `retry_delay_ms`, optional | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep: 1000 when absent |
 | `request_timeout_ms`, optional | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep: 30000 when absent |
 
-The top `config.json` holds only `apiKeys`, the services whose keys the
-key store keeps: none today. Beside each `config.json` is a
-`config-example.json`, which git keeps, holding the same settings, the
-defaults the repo ships: copy it over `config.json` to go back to them.
+The top `config-example.json` holds only `apiKeys`, the services whose
+keys the key store keeps: none today. Each `config-example.json`, which
+git keeps, holds the defaults the repo ships; a `config.json` beside it,
+which git ignores, changes only the settings it gives: remove it to go
+back to the defaults.
 
 ### RPC Endpoints
 

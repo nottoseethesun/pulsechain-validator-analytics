@@ -1,7 +1,7 @@
 /**
  * Tests of how pulsechain-validator-analytics keeps api keys:
  * crypto-price-fetchers' key store, with the keys its tools send listed in
- * its top `config.json`, its key manager, and its copy of
+ * its top `config-example.json`, its key manager, and its copy of
  * `bin/unlock-api-keys.sh`.
  * @module test/api-keys.test
  *
@@ -22,7 +22,7 @@ import { readNeededKeys } from "crypto-price-fetchers/api-key-store";
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 describe("the api keys", () => {
-  it("are none today, as config.json lists them: the beacon api and the rpc endpoint take no key", () => {
+  it("are none today, as config-example.json lists them: the beacon api and the rpc endpoint take no key", () => {
     assert.deepEqual(readNeededKeys(REPO_TOP), []);
   });
 
@@ -60,7 +60,7 @@ describe("the api keys", () => {
       assert.equal(ended.status, 0, ended.stderr);
       assert.equal(
         ended.stdout,
-        "The project's config.json lists no service, so it keeps no api key.\n",
+        "The project's apiKeys lists no service, so it keeps no api key.\n",
       );
       assert.deepEqual(fs.readdirSync(folder), []);
     } finally {

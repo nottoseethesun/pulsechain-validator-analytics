@@ -28,9 +28,10 @@ range, by address. Each is a package of its own, with its own
 `package.json`: a command line, declared with commander, the package that
 reads a command line's options, beside the module that does its work, which
 the tests run directly. `lib/validator-ids.js` checks the validators both
-take. The payments calculator's settings are its `config.json`, which the
-command line reads from the folder it runs in and hands the calculator; the
-module reads nothing as it loads.
+take. The payments calculator's settings are its `config-example.json`,
+the shipped defaults, with the owner's `config.json` from the folder the
+command line runs in laid over them, which the command line hands the
+calculator; the module reads nothing as it loads.
 
 ## Where things are
 
@@ -41,29 +42,32 @@ file for each tool, `fetch-execution-address.js` and
 manager. Any other program goes anywhere under `bin/` but there: `bin/`
 itself holds `unlock-api-keys.sh`, which a terminal sources rather than
 runs. Each tool's code and packages stay in
-its own folder. The payments calculator reads `config.json` from the
-folder it runs in.
+its own folder. The payments calculator reads its `config-example.json`,
+with a `config.json` from the folder it runs in laid over it.
 
 ## Settings
 
 Before the payments calculator takes a setting, `readConfig` checks
-`config.json` against its JSON Schema, `SETTINGS_SCHEMA` in
+`config-example.json` and any `config.json` against its JSON Schema, `SETTINGS_SCHEMA` in
 `get-validator-payments/fetch-validator-payments.js`, a description in JSON
 of the keys the file may hold and the kind of value each takes, with
-crypto-price-fetchers' `readSettingsFile`
+crypto-price-fetchers' `readLaidSettings`
 (`crypto-price-fetchers/lib/settings-file`) and its kinds of value
 (`crypto-price-fetchers/lib/settings-schema`), as LP Ranger checks its
 settings: Ajv, an npm package that checks JSON against a schema, on draft
-2020-12, strict. A missing file, one that is not JSON, a setting missing, a
-key the schema does not name, or a value of the wrong kind stops the run,
+2020-12, strict. Shipped defaults that are missing or leave out a setting,
+a file that is not JSON, a key the schema does not name, or a value of the
+wrong kind stops the run,
 with every problem listed, one line each; a value is refused, never
 corrected. The schema names only the keys the calculator reads; a key is
-added to it with the owner's go-ahead. The top `config.json` holds only
-`apiKeys`, which the key store checks as it reads it. Each `config.json`
-ships with a `config-example.json` beside it, which git keeps and never
-ignores, and which holds the same settings, the repo's defaults; no
-program reads it, and crypto-price-fetchers' `configExampleProblems`, in
-`test/repo-checks.test.js`, holds the two to each other.
+added to it with the owner's go-ahead. The top `config-example.json`
+holds only `apiKeys`, which the key store checks as it reads it. Each
+`config.json` is the owner's, which git ignores, beside a
+`config-example.json`, which git keeps and never ignores, holding the
+repo's defaults, which the payments calculator and the key store read
+with the `config.json` laid over them; crypto-price-fetchers'
+`configExampleProblems`, in `test/repo-checks.test.js`, refuses a
+committed `config.json`.
 
 ## Keys
 
@@ -71,7 +75,8 @@ The tools send no api key today. Should they come to, the key is kept as the
 key store of crypto-price-fetchers, the owner's repo of code his projects
 share, which this repo installs (below), keeps keys
 (`crypto-price-fetchers/api-key-store`): the service is listed in the top
-`config.json` under `apiKeys`, `npm run api-keys` runs the manager
+`config-example.json` under `apiKeys`, which the owner's `config.json` may
+change, `npm run api-keys` runs the manager
 (`bin/end-user/manage-api-keys.js`), and `source ./bin/unlock-api-keys.sh`, a
 script in `bin/`, keeps the password for a terminal.
 `bin/unlock-api-keys.sh` is a copy of crypto-price-fetchers', which a

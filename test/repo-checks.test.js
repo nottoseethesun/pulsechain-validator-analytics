@@ -5,9 +5,9 @@
  * EIP-55's form, every npm target named in `docs/project-commands.md`,
  * every test file and helper named in the docs, every link in the docs,
  * and every path in a code span that starts at the doc's own folder,
- * pointing at a file, folder or heading the repo keeps, and a
- * config-example.json beside every config.json, holding what a committed
- * config.json holds.
+ * pointing at a file, folder or heading the repo keeps, no committed
+ * config.json, and a config-example.json, which git keeps, beside every
+ * config.json.
  * @module test/repo-checks.test
  */
 
@@ -48,7 +48,7 @@ describe("the repo's tracked files", () => {
     assert.deepEqual(localReferencesMissing(REPO_TOP), []);
   });
 
-  it("ship a config-example.json beside each config.json, holding what a committed config.json holds", () => {
+  it("commit no config.json, and ship a config-example.json, which git keeps, beside each config.json", () => {
     assert.deepEqual(configExampleProblems(REPO_TOP), []);
   });
 });

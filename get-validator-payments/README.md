@@ -15,7 +15,7 @@ IMPORTANT: Use at your own risk as defined in the included file, `../LICENSE`.
 node ../bin/end-user/get-validator-payments.js --ids=<public-key>,12345 --start=2025-01-01 --end=2025-11-04
 ```
 
-Run in this folder, where its `config.json` is, this prints what two
+Run in this folder, this prints what two
 validators, one by its public key and one by its index, were paid from 1
 January 2025 to the end of 3 November 2025, by address. The tool runs on
 Node 24 or later, the program that runs JavaScript outside a browser.

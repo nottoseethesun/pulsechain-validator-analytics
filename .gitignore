@@ -3,6 +3,12 @@
 api-keys.json
 api-keys.json.tmp
 
+# The owner's settings, which no commit holds: the top one's apiKeys,
+# which the key store reads in place of config-example.json's, and the
+# payments calculator's, laid over its config-example.json
+/config.json
+/get-validator-payments/config.json
+
 # Logs
 logs
 *.log

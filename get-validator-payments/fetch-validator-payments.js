@@ -21,13 +21,14 @@
  * validator public keys or indices, and config is the settings that readConfig() reads.
  *
  * Configuration:
- * - readConfig() loads major configuration values (e.g., API endpoints, concurrency) from a `config.json`
- *   file in the working directory; getValidatorPayments reads it when no config is passed. Before the
- *   calculator takes a setting, readConfig checks the file against SETTINGS_SCHEMA, its JSON Schema, a
- *   description in JSON of the keys the file may hold and the kind of value each takes, with
- *   crypto-price-fetchers' readSettingsFile, as LP Ranger checks its settings: a missing file, one that
- *   is not JSON, a setting missing, a key the schema does not name, or a value of the wrong kind stops
- *   the run, with every problem listed.
+ * - readConfig() loads major configuration values (e.g., API endpoints, concurrency) from
+ *   `config-example.json`, the shipped defaults beside this file, with the owner's `config.json` in the
+ *   working directory, which may give only some settings, laid over them; getValidatorPayments reads
+ *   them when no config is passed. Before the calculator takes a setting, readConfig checks each file
+ *   against SETTINGS_SCHEMA, its JSON Schema, a description in JSON of the keys the file may hold and
+ *   the kind of value each takes, with crypto-price-fetchers' shared reader, as LP Ranger checks its
+ *   settings: shipped defaults that are missing or leave out a setting, a file that is not JSON, a key
+ *   the schema does not name, or a value of the wrong kind stops the run, with every problem listed.
  *
  * - Example config.json:
  *   {
@@ -92,8 +93,9 @@
  * for a list of possible RPC providers.
  */
 
+import { fileURLToPath } from "node:url";
 import { dayStartSeconds } from "crypto-price-fetchers/lib/calendar-day";
-import { readSettingsFile } from "crypto-price-fetchers/lib/settings-file";
+import { readLaidSettings } from "crypto-price-fetchers/lib/settings-file";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { decimalFromRaw } from "crypto-price-fetchers/summ-csv";
@@ -135,23 +137,26 @@ const GWEI_TO_PLS_KIND = Object.freeze({
     "a power of ten from 1 to 10^15: how many gwei make a PLS, 1000000000 on PulseChain",
 });
 
+/** The settings the shipped defaults may leave out. */
+const OPTIONAL_SETTINGS = Object.freeze([
+  "retry_delay_ms",
+  "request_timeout_ms",
+]);
+
+/** The shipped defaults, beside this file, which git keeps. */
+const SHIPPED_FILE = fileURLToPath(
+  new URL("./config-example.json", import.meta.url),
+);
+
 /**
- * The JSON Schema of config.json: each setting the calculator reads, of
- * its kind, built from crypto-price-fetchers' kinds of value; every one
- * required but retry_delay_ms and request_timeout_ms, and no other key.
+ * The JSON Schema of the settings files: each setting the calculator
+ * reads, of its kind, built from crypto-price-fetchers' kinds of value,
+ * and no other key. config.json may give only some; the shipped
+ * config-example.json holds every one but `OPTIONAL_SETTINGS`.
  */
 export const SETTINGS_SCHEMA = Object.freeze({
   type: "object",
   additionalProperties: false,
-  required: [
-    "beacon_url",
-    "rpc_url",
-    "slot_interval_seconds",
-    "gwei_to_pls",
-    "max_effective_balance",
-    "slots_per_epoch",
-    "concurrency",
-  ],
   properties: {
     beacon_url: KINDS.url,
     rpc_url: KINDS.url,
@@ -166,18 +171,24 @@ export const SETTINGS_SCHEMA = Object.freeze({
 });
 
 /**
- * Reads the settings from config.json, once crypto-price-fetchers'
- * `readSettingsFile` has checked the file against `SETTINGS_SCHEMA`.
+ * Reads the settings: the shipped defaults, `config-example.json` beside
+ * this file, with the owner's `config.json` laid over them, once
+ * crypto-price-fetchers' shared reader has checked each against
+ * `SETTINGS_SCHEMA`.
  *
- * @param {string|URL} [file='config.json'] - The file, by default in the working directory
- * @returns {Object} The settings, as the file names them
- * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, every problem listed
+ * @param {string|URL} [file='config.json'] - The owner's settings, by default in the working directory; none when it is missing
+ * @param {string|URL} [shippedFile=SHIPPED_FILE] - The shipped defaults, which a test may name
+ * @returns {Object} The settings
+ * @throws {Error} When the shipped defaults are missing or leave out a setting, or either file cannot be read, is not JSON, or has a problem the schema finds, every problem listed
  */
-export function readConfig(file = "config.json") {
-  return readSettingsFile(file, {
-    required: true,
+export function readConfig(file = "config.json", shippedFile = SHIPPED_FILE) {
+  return readLaidSettings({
+    shippedFile,
+    ownFile: file,
     schema: SETTINGS_SCHEMA,
-    name: "config.json",
+    optional: OPTIONAL_SETTINGS,
+    shippedName: "get-validator-payments/config-example.json",
+    ownName: "config.json",
   });
 }
 
