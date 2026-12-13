@@ -1,0 +1,85 @@
+# .github/workflows/pages.yml
+#
+# Deploys the repo's site on GitHub Pages: the page that the link under
+# the README's banner opens, which plays the spoken reading of the
+# banner's caption in Sindarin. As in LP Ranger, one Node program
+# assembles the site, here `npm run build-pages-site`, which the tests
+# run too, so the gate checks what is deployed.
+#
+# Triggers: every push to main, and a manual run from the Actions tab.
+
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The build reads the repo and no more. The deploy job alone is given what
+# a deploy to Pages asks for.
+permissions:
+  contents: read
+
+# One deploy at a time: a later run waits for one under way, which is
+# left to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build-pages-site
+    runs-on: ubuntu-latest
+    # The job takes under a minute. The cap ends a hang.
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # The newest LTS (long-term support) version of Node, named by its
+      # role, so this file holds no version to move when the repo's
+      # supported versions do.
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "lts/*"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the site in _site
+        run: npm run build-pages-site -- _site
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  # The deploy is a job of its own, which starts only once the build job
+  # has finished, its upload included. The deploy asks GitHub for the
+  # upload by name, and GitHub can take a moment to list an upload just
+  # made: a deploy step straight after the upload, in the same job, can
+  # find none.
+  deploy:
+    name: deploy-pages-site
+    needs: build
+    # Pages takes a deploy from main alone, so a manual run from another
+    # branch builds the site and stops here.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

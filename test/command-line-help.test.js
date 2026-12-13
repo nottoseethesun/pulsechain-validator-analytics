@@ -10,10 +10,9 @@
  * repo's top folder, with no way to the owner's keys, and with the owner's
  * settings files handed to it empty (`NO_OWN_SETTINGS`); a help is printed
  * before anything is asked of the chain. `COMMAND_LINES` lists the two
- * tools, the key manager and its commands, the two Sindarin tools,
- * `bin/sindarin-sounds.js` and `bin/sindarin-reading.js`,
- * `bin/unlock-api-keys.sh`,
- * which bash runs, and the bins of
+ * tools, the key manager and its commands, the builder of the repo's
+ * site on GitHub Pages, `bin/build-pages-site.js`,
+ * `bin/unlock-api-keys.sh`, which bash runs, and the bins of
  * crypto-price-fetchers the npm targets run: its versions tool, which
  * `npm run github-project-deps` runs, and `run-actionlint`, which the lint
  * and `npm run audit:actionlint` run. A second test
@@ -88,8 +87,7 @@ const COMMAND_LINES = Object.freeze(
     { file: "bin/end-user/manage-api-keys.js", command: [] },
     { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
     { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
-    { file: "bin/sindarin-reading.js", command: [] },
-    { file: "bin/sindarin-sounds.js", command: [] },
+    { file: "bin/build-pages-site.js", command: [] },
     { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
     { file: DEPENDENCY_BINS["github-project-deps"], command: [] },
     { file: DEPENDENCY_BINS["run-actionlint"], command: [] },

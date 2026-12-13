@@ -6,6 +6,7 @@
   "private": true,
   "scripts": {
     "api-keys": "node bin/end-user/manage-api-keys.js",
+    "build-pages-site": "node bin/build-pages-site.js",
     "github-project-deps": "github-project-deps",
     "prepare": "husky",
     "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && run-actionlint .github/workflows/*.yml && npm run knip:files",
@@ -19,9 +20,7 @@
     "audit:actionlint": "run-actionlint --check",
     "audit:security": "eslint -c eslint-security.config.js . --max-warnings 0",
     "audit:secrets": "secretlint \"**/*\"",
-    "check": "npm run lint && npm run test:coverage && npm run audit:deps && npm run audit:security && npm run audit:secrets",
-    "sindarin-sounds": "node bin/sindarin-sounds.js",
-    "sindarin-reading": "node bin/sindarin-reading.js"
+    "check": "npm run lint && npm run test:coverage && npm run audit:deps && npm run audit:security && npm run audit:secrets"
   },
   "license": "MIT",
   "engines": {
@@ -40,7 +39,6 @@
     "husky": "^9.1.7",
     "knip": "^5.88.1",
     "markdownlint-cli2": "^0.24.2",
-    "onnxruntime-node": "^1.31.1",
     "prettier": "^3.10.1",
     "secretlint": "^11.7.1"
   },

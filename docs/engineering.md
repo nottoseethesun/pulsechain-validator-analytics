@@ -28,6 +28,7 @@ manages his 9mm V3 liquidity positions: its `CLAUDE.md` and
 - [Security Audits](#security-audits)
 - [Dead Code Detection](#dead-code-detection)
 - [CI and Branch Protection](#ci-and-branch-protection)
+- [The Listening Page](#the-listening-page)
 - [Known Bugs](#known-bugs)
 
 ---
@@ -199,12 +200,11 @@ endpoint, served on a local port.
 | `validator-payments-amounts.test.js` | The payments calculator's amounts, added up as BigInt and written as exact decimal PLS: a full exit's payment above the stake, from an amount in gwei above 2^53, and two partial withdrawals of 0.1 and 0.2 PLS that make 0.3. |
 | `validator-payments-retries.test.js` | The payments calculator's retries, through the seam of `retry`, a wait and printers of the test's own: a wait, and the words that it tries again, only when another attempt follows, and the answer of the attempt that succeeds. |
 | `command-lines.test.js` | Both command lines, run as their owner runs them, with the owner's settings files handed to them empty through crypto-price-fetchers' preload of stand-in settings: their help, the address lookup's, from a copy of it, with the beacon api of the copy's `config-example.json`, one of the test's own, as `--beacon-url`'s default, their output, their refusals and their exit codes, a day the calendar does not have, a `--beacon-url` that is no http or https url, a copy of the address lookup in a temp folder run with a refused `config.json`, whose help shows the copy's shipped default and whose other runs stop, with one whose beacon api takes the shipped one's place, with one whose `request_timeout_ms` of 200 ends its wait for a beacon api that never answers, the error printed in the validator's place, and with shipped defaults that leave the beacon api out, which stop every run, and a payments `config.json` with a `gwei_to_pls` of "abc" or of no power of ten, a `concurrency` of "two", or several problems at once among the refusals; a `--start` on or after `--end` refused, naming `--start`, before anything is asked; and a run whose output's reader stops reading, as `head` does, ending with exit code 1; and each start file in `bin/end-user/` run with only the packages `npm ci` installs in its tool's folder, from a temp folder that holds a copy of it beside links to that folder and to `lib/`, the code both tools share. |
-| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr, each run with the owner's settings files handed to it empty: the two tools', the key manager's, the two Sindarin tools', `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, its versions tool and `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them. |
+| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr, each run with the owner's settings files handed to it empty: the two tools', the key manager's, that of the builder of the site on GitHub Pages, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, its versions tool and `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them. |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, and the copy of `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)). |
 | `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in this doc or `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside every one the `.gitignore` names. |
-| `readme-banner-caption.test.js` | The README banner's caption, held to its copies: the caption beneath the image is the image's alt text word for word, in two paragraphs; its Sindarin is the sentences of `assets/sindarin/caption.gloss.json`, in their order; `assets/sindarin/caption.words.json` records each word of those sentences and no other; and the paragraph after the caption is a link, whose words begin "Listen to the caption in Sindarin,", to an MP3 file in `assets/` of more than 100,000 bytes. |
-| `sindarin-sounds.test.js` | The Sindarin sounds tool: a word's sounds by the rules of `docs/sindarin/pronouncing.md`, its consonants, its stress by the weight of its syllables, its diphthongs, the short words with no stress and the apostrophe of a lost g, in IPA and in the codes of espeak-ng's Welsh voice; a word the exceptions list, and one with a letter the rules do not cover, refused; a text's punctuation kept; the banner caption's sentences giving `assets/sindarin/caption.ipa.txt` as the repo keeps it; and the command line, `bin/sindarin-sounds.js`, its three forms and its refusals, each with exit code 1. |
-| `sindarin-reading.test.js` | The Sindarin reading tool: the steps of `lib/sindarin-reading.js` that need no outside program, the runs of words a sentence is spoken in, the vowels in a Welsh voice's forms, the numbers a voice takes for its sounds, a WAV file written and read back, the pitch of a tone found and none in silence, the rise of the pitch at the voice's high points alone, and the commands for ffmpeg's rubberband filter; the figures of the README banner's reading, `assets/sindarin/caption.reading.json`, read, and a file that leaves a figure out, has one of the wrong kind or has a key that is no figure, refused; and the command line, `bin/sindarin-reading.js`, ending with exit code 1 for a voice that is not there, before it runs espeak-ng, the voice or ffmpeg, none of which the tests rely on. |
+| `readme-banner-caption.test.js` | The README's banner: the caption beneath the image is the image's alt text word for word, in two paragraphs, and the paragraph after the caption is a link, whose words begin "Listen to the caption in Sindarin,", to the repo's site on GitHub Pages ([The Listening Page](#the-listening-page)). |
+| `pages-site.test.js` | The site on GitHub Pages ([The Listening Page](#the-listening-page)): the README's banner as the builder reads it, a paragraph written over several lines and a colon within the Sindarin among its cases, and a README with no banner, a caption that is not two paragraphs in italics, a second paragraph that does not introduce its Sindarin, or no link beneath the caption refused; a page's values written in place of their names, with the characters HTML reads as markup written as text, and a page that asks for a value the site has not, or has no place for one, refused; the site built from this repo, its page and the reading's audio file and no other, one player with its controls that plays nothing by itself, the audio file as the repo keeps it, the README's caption on the page, its Sindarin marked as Sindarin and named as the words of what the player plays, a second build over the first, and a folder that holds another file refused; and the builder's command line, its files printed with exit code 0, and exit code 1 for such a folder and for no folder named. |
 | `dependencies.test.js` | crypto-price-fetchers installed from GitHub, following its main branch or its latest release, by the top package and each tool's with the same ref, and `npm run github-project-deps` running its versions tool. |
 
 `test/helpers/` holds the stand-ins:
@@ -267,7 +267,9 @@ follows the imports from each entry point, a file that a program or a test
 starts from, and reports any file it never reaches. `npm run knip:files`
 fails on one, as in LP Ranger. The two command lines are started by their
 paths rather than imported, so `knip.json` names them as entry points,
-with the security config and the tests. knip's plugin for Node's test
+with the security config and the tests. The builder of the site on GitHub
+Pages, `bin/build-pages-site.js`, is run by an npm target, and knip takes
+a file that a target of `package.json` runs as an entry point too. knip's plugin for Node's test
 runner, which `npm test` runs, also takes every file under `test/` as an
 entry point, so knip reports no file there: `test/helpers/known-bug.js`,
 which nothing imports while no bug is known, among them. Unused exports
@@ -296,6 +298,81 @@ checks, those five jobs, have passed. Force pushes and deletion are
 refused. Merges are merge commits, never squashed, and no branch is
 deleted. The steps from a branch to `main` are LP Ranger's eight, in its
 `docs/claude/CLAUDE-CI.md`.
+
+A third workflow, `pages.yml`, deploys the repo's site on GitHub Pages on
+every push to `main`, and by hand; it is no check of a pull request
+([The Listening Page](#the-listening-page)).
+
+---
+
+## The Listening Page
+
+The README's banner gives its caption twice, in English and in Sindarin,
+an Elvish language of J. R. R. Tolkien's, and the link beneath the caption
+opens a page that plays a spoken reading of the Sindarin. That page is the
+repo's site on GitHub Pages, GitHub's service that serves the files a
+repo's workflow uploads as a website, at
+<https://nottoseethesun.github.io/pulsechain-validator-analytics/>. The reading has a page of its own because GitHub's page for an
+audio file kept in a repo has no player: it hands the file over as a
+download.
+
+The site is two files:
+
+| File | What it is |
+| ---- | ---------- |
+| `index.html` | The page. Its heading is the words of the README's link. A player follows, with its controls, which plays the reading when its play button is pressed; the page starts no sound by itself, since a browser may refuse a page that does. Beneath the player are the caption in Sindarin and in English, and the sources of the Sindarin's words and of the voice. |
+| `readme-banner-caption_sindarin-language.mp3` | The reading: the file `assets/` keeps under that name, copied. |
+
+`npm run build-pages-site -- <folder>` builds the site in the folder
+named, which it makes when it is not there. The command is
+`bin/build-pages-site.js`, whose work is in `lib/pages-site.js`. The
+README is the one home of the caption's words: the builder reads the
+banner from `README.md` and writes what it finds into
+`pages-site/index.html`, the page, which keeps a name between `{{` and
+`}}` where each value goes:
+
+| Name | The value written in its place |
+| ---- | ------------------------------ |
+| `{{heading}}` | The words of the link beneath the caption. |
+| `{{sindarinLead}}` | The words that open the caption's second paragraph, up to their colon. |
+| `{{sindarin}}` | The rest of that paragraph: the Sindarin. |
+| `{{english}}` | The caption's first paragraph. |
+| `{{audio}}` | The audio file's name. |
+
+Each value is written as text: a character HTML reads as markup, such as
+`<` or `&`, is written as its entity. The build stops, and writes
+nothing, in three cases:
+
+- The README's banner is not in the form the builder reads: an image with
+  a title, in a paragraph of its own; then two paragraphs in italics, the
+  second opening with `In Sindarin,` and introducing its Sindarin with a
+  colon; then a link in a paragraph of its own.
+- The page asks for a name the site has no value for, or has no place for
+  one of the five values.
+- The folder named holds a file that is not one of the site's two.
+
+The tests build the site ([Tests](#tests)), so a change to the README or
+to the page that would stop the build, or drop the caption's words from
+the page, fails the gate before anything is deployed.
+
+`pages.yml`, a workflow of GitHub Actions, deploys the site on every push
+to `main`, and when it is run by hand:
+
+| Job | Runs |
+| --- | ---- |
+| build-pages-site | `npm ci`, then `npm run build-pages-site -- _site`, and uploads `_site`, a folder git ignores, for Pages. It runs on the newest LTS version of Node, which the workflow names by its role, `lts/*`, so it holds no version to move. |
+| deploy-pages-site | Deploys that upload to GitHub Pages, once the build job has finished. It is the one job given the rights a deploy asks for, and it is skipped on any branch but `main`. |
+
+Two settings of the repo on GitHub go with the workflow: Pages takes its
+site from a workflow, and the environment the deploy runs in,
+`github-pages`, takes a deploy from `main` alone.
+
+The Sindarin and its reading were made with
+[sindarin-language-and-speech-tools](https://github.com/nottoseethesun/sindarin-language-and-speech-tools),
+the owner's repo of tools for Sindarin, whose docs give the method, the
+sources and what was chosen for this caption. A new Sindarin text or a new
+reading is made there. This repo keeps the caption, in the README, and the
+reading's audio file, in `assets/`.
 
 ---
 
