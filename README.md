@@ -1,6 +1,12 @@
 # PulseChain Validator Analytics
 
-![Elrond stands on a moonlit stone balcony of an Elven fortress, wearing flowing robes in deep blues, purples, and magentas. He holds his hands open as a continuous stream of luminous digital data—glowing lines, hexagons, charts, and symbols in cyan, blue, purple, and magenta—flows through them under a bright full moon, with waterfalls and ornate Elven architecture visible behind him.](./assets/images/elrond-validates_1280-640.jpeg "PulseChain Validator Analytics")
+![Elrond stands on a moonlit stone balcony of an Elven fortress, beneath a tree in violet blossom. A silver circlet rests on his long dark hair, and he wears flowing robes in deep blues, purples, and magentas. He holds his hands open as a continuous stream of luminous digital data—glowing lines, hexagons, charts, and symbols in cyan, blue, purple, and magenta—flows through them under a bright full moon, with waterfalls and ornate Elven architecture visible behind him. The picture recalls a scene in J. R. R. Tolkien's The Hobbit (1937), chapter 3, "A Short Rest": at Rivendell on midsummer's eve, Elrond holds Thrór's Map up to a crescent moon and reads the moon-letters on it, runes that show only when the moon shines behind them. In the picture the moon is full, and the runes are PulseChain's data. In Sindarin, the language of Elrond's house, built from the words Tolkien left and a few made after his: Elrond bo i dalan 'ondren nan ost edhellen, vi galad Ithil, nu 'aladh na lûth garalluin. Rî gelebrin bo i finnel vorn dîn, ar luin, caralluin ar caran i goll hiriol dîn. Trî i chem dîn siria ui sîr na thîw calad elu, luin, caralluin ar caran, nu Ithil bant: lîr, enethil ar tîw. Adel Elrond lenthir ar beraid vain in Edhil. I em sui i narn nelui, "Post Thent", vi "I Berian" Tolkien (1937): mi Imladris, erin aduial enedh laer, Elrond ortha deithad Thrór na gúron ar henna i thîw Ithil, cirth i chenir ero ir síla Ithil adel hain. Sí Ithil pant, ar i chirth tîw PulseChain.](./assets/images/elrond-validates_1280-640.jpeg "PulseChain Validator Analytics")
+
+*Elrond stands on a moonlit stone balcony of an Elven fortress, beneath a tree in violet blossom. A silver circlet rests on his long dark hair, and he wears flowing robes in deep blues, purples, and magentas. He holds his hands open as a continuous stream of luminous digital data—glowing lines, hexagons, charts, and symbols in cyan, blue, purple, and magenta—flows through them under a bright full moon, with waterfalls and ornate Elven architecture visible behind him. The picture recalls a scene in J. R. R. Tolkien's The Hobbit (1937), chapter 3, "A Short Rest": at Rivendell on midsummer's eve, Elrond holds Thrór's Map up to a crescent moon and reads the moon-letters on it, runes that show only when the moon shines behind them. In the picture the moon is full, and the runes are PulseChain's data.*
+
+*In Sindarin, the language of Elrond's house, built from the words Tolkien left and a few made after his: Elrond bo i dalan 'ondren nan ost edhellen, vi galad Ithil, nu 'aladh na lûth garalluin. Rî gelebrin bo i finnel vorn dîn, ar luin, caralluin ar caran i goll hiriol dîn. Trî i chem dîn siria ui sîr na thîw calad elu, luin, caralluin ar caran, nu Ithil bant: lîr, enethil ar tîw. Adel Elrond lenthir ar beraid vain in Edhil. I em sui i narn nelui, "Post Thent", vi "I Berian" Tolkien (1937): mi Imladris, erin aduial enedh laer, Elrond ortha deithad Thrór na gúron ar henna i thîw Ithil, cirth i chenir ero ir síla Ithil adel hain. Sí Ithil pant, ar i chirth tîw PulseChain.*
+
+[Listen to the caption in Sindarin, the language of Elrond's house](./assets/readme-banner-caption_sindarin-language.mp3)
 
 [![Lint (JS+MD)](https://img.shields.io/github/actions/workflow/status/nottoseethesun/pulsechain-validator-analytics/ci.yml?branch=main&label=lint)](https://github.com/nottoseethesun/pulsechain-validator-analytics/actions/workflows/ci.yml)
 [![Tests (Node 24/26)](https://img.shields.io/github/actions/workflow/status/nottoseethesun/pulsechain-validator-analytics/ci.yml?branch=main&label=tests)](https://github.com/nottoseethesun/pulsechain-validator-analytics/actions/workflows/ci.yml)
@@ -497,6 +503,22 @@ The `docs/` folder holds three references:
   service, on each pull request and each push to `main`.
 - [`docs/project-commands.md`](docs/project-commands.md): every command,
   with its flags and an example.
+
+Its `sindarin/` folder holds three docs on the banner's caption, which
+is given in Sindarin, an Elvish language of J. R. R. Tolkien's, beside
+the English:
+
+- [`docs/sindarin/banner-caption.md`](docs/sindarin/banner-caption.md):
+  why the language is Sindarin, where the Sindarin departs from the
+  English, and whose words it is made of.
+- [`docs/sindarin/translating.md`](docs/sindarin/translating.md): the
+  method and the rules of grammar by which a text is put into Sindarin.
+- [`docs/sindarin/pronouncing.md`](docs/sindarin/pronouncing.md): the
+  sounds, and how the spoken reading is made.
+
+[`assets/sindarin/MANIFEST.md`](assets/sindarin/MANIFEST.md) lists the
+caption's working files, which `assets/sindarin/` keeps, and the outside
+sources.
 
 ---
 

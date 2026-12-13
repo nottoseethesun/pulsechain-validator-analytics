@@ -19,7 +19,9 @@
     "audit:actionlint": "run-actionlint --check",
     "audit:security": "eslint -c eslint-security.config.js . --max-warnings 0",
     "audit:secrets": "secretlint \"**/*\"",
-    "check": "npm run lint && npm run test:coverage && npm run audit:deps && npm run audit:security && npm run audit:secrets"
+    "check": "npm run lint && npm run test:coverage && npm run audit:deps && npm run audit:security && npm run audit:secrets",
+    "sindarin-sounds": "node bin/sindarin-sounds.js",
+    "sindarin-reading": "node bin/sindarin-reading.js"
   },
   "license": "MIT",
   "engines": {
@@ -28,6 +30,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@secretlint/secretlint-rule-preset-recommend": "^11.7.1",
+    "commander": "^12.1.0",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-n": "^17.24.0",
@@ -37,6 +40,7 @@
     "husky": "^9.1.7",
     "knip": "^5.88.1",
     "markdownlint-cli2": "^0.24.2",
+    "onnxruntime-node": "^1.31.1",
     "prettier": "^3.10.1",
     "secretlint": "^11.7.1"
   },
