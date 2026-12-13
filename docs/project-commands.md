@@ -32,7 +32,7 @@ gates work. This file covers how to drive them.
 - [Api Keys](#api-keys)
 - [Dependency Versions](#dependency-versions)
 - [Developer Tools](#developer-tools)
-- [Sindarin Sounds](#sindarin-sounds)
+- [The Listening Page](#the-listening-page)
 - [Test](#test)
 - [Commands That Are Usually Not Run Alone](#commands-that-are-usually-not-run-alone)
 - [The Tools' Own Packages](#the-tools-own-packages)
@@ -100,49 +100,18 @@ and `format` and `lint:fix` make the fixes the tools can make.
 
 ---
 
-## Sindarin Sounds
+## The Listening Page
 
-The README's banner gives its caption in Sindarin, an Elvish language of
-J. R. R. Tolkien's, beside the English, with a spoken reading. Two of
-this repo's commands make them: `sindarin-sounds` works out the sounds
-of a Sindarin text, which the caption's file of sounds is written from
-([`docs/sindarin/pronouncing.md`](sindarin/pronouncing.md#the-tool)),
-and `sindarin-reading` speaks a text's sentences from those sounds with
-a neural voice ([The Steps](sindarin/pronouncing.md#the-steps)).
+The link under the README's banner opens a page that plays a spoken
+reading of the banner's caption in Sindarin, an Elvish language of
+J. R. R. Tolkien's: the repo's site on GitHub Pages
+([The Listening Page](engineering.md#the-listening-page)). One command
+builds that site, for the workflow that deploys it and for a look at the
+page before it is deployed.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `sindarin-sounds` | `<text-file>`, `--format <form>`, `--exceptions <file>`, `--help` | Prints the text of the file, written in Sindarin, as its sounds: in the International Phonetic Alphabet, with a dot between syllables and a mark before each stressed one; with `--format espeak`, as the phoneme codes that the Welsh voice of espeak-ng, a speech synthesizer, reads; with `--format json`, as one object for each word. `--exceptions` names a JSON file of the words not spelt by Sindarin's rules, each with its sounds. | `npm run sindarin-sounds -- text.txt --format json` |
-| `sindarin-reading` | `--voice <file>`, `--figures <file>`, `--gloss <file>`, `--exceptions <file>`, `--out <file>`, `--espeak-ng <program>`, `--ffmpeg <program>`, `--help` | Speaks the Sindarin sentences of a gloss file with a Piper voice, a neural voice of Welsh speakers, raises the upper part of the voice's pitch range, and writes the reading as an MP3 file. The first five flags are required: the voice's `.onnx` file, which the repo does not keep; the JSON file of the reading's figures, its speaker, pace, pauses and rise; the gloss, whose sentences are spoken; the JSON file of the words not spelt by Sindarin's rules; and the file to write. `--espeak-ng` and `--ffmpeg` name those two programs, which must be installed, when they are not on the PATH. It ends with exit code 0 when the reading is written, and with 1 for a mistake in the arguments, a file it cannot read or that its check refuses, a program it cannot run or that fails, or a sound the voice does not take. | `npm run sindarin-reading -- --voice ~/sindarin/cy_GB-bu_tts-medium.onnx --figures assets/sindarin/caption.reading.json --gloss assets/sindarin/caption.gloss.json --exceptions assets/sindarin/caption.names.json --out reading.mp3` |
-
-The commands that operate `sindarin-sounds`, run from the repo's top
-folder, with the Sindarin text in a file, here `text.txt`:
-
-```sh
-npm run sindarin-sounds -- --help
-npm run sindarin-sounds -- text.txt
-npm run sindarin-sounds -- text.txt --format espeak --exceptions assets/sindarin/caption.names.json
-npm run sindarin-sounds -- text.txt --format json
-node bin/sindarin-sounds.js text.txt > sounds.txt
-```
-
-The first prints the help: the options, examples of the tool's uses and
-its exit codes. The second prints the text in the International Phonetic
-Alphabet. The third prints it as phoneme codes for espeak-ng, with the
-two names of the banner's caption that are spelt by English rules,
-Tolkien and PulseChain, given the sounds that file lists for them. The
-fourth prints one JSON object for each word: its spelling, its sounds in
-both forms, its count of syllables, the number of its stressed syllable,
-and whether its sounds came from a file of exceptions. The fifth writes
-the output to a file, and runs the tool with `node` to do it, since npm
-prints the command it runs ahead of that command's output
-([Commands Run Without npm](#commands-run-without-npm)).
-
-`sindarin-sounds` ends with exit code 0 when it has printed the text, and with 1
-for a mistake in the arguments, a file it cannot read, or a word with a
-letter its rules do not cover.
-[The Steps](sindarin/pronouncing.md#the-steps) gives the steps that make
-the caption's file of sounds and its reading with it.
+| `build-pages-site` | `<folder>`, `--help` | Builds the site in the folder named, which it makes when it is not there: `index.html`, the page, with the caption and the link's words taken from the README, and the reading's audio file. The page then opens in a browser from that folder. Ends with exit code 0 when the site is built, and with 1 for a mistake in the arguments, a folder that holds other files, a README whose banner it cannot read, or a page whose names and the site's values do not match. | `npm run build-pages-site -- _site` |
 
 ---
 
@@ -195,8 +164,7 @@ using it.
 
 These command lines run with `node`, or, for the password script,
 `source`, at a terminal: the start file of each tool, in
-`bin/end-user/`, the Sindarin sounds tool, in `bin/`, when its output
-goes to a file, and the password script, in `bin/`. The key manager,
+`bin/end-user/`, and the password script, in `bin/`. The key manager,
 also in `bin/end-user/`, runs as the npm target `api-keys`, above. Each
 Node command line answers `--help` with its options, examples of its
 common uses and its exit codes; [the README's Run](../README.md#run)
@@ -206,7 +174,6 @@ shows each at work.
 | ------- | ----- | ----------- | ------- |
 | `node bin/end-user/fetch-execution-address.js` | the flags of its `start` above | The address lookup, from any folder, as `npm start` runs it in `fetch-execution-address/`. | `node bin/end-user/fetch-execution-address.js --ids 12345` |
 | `node ../bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, in `get-validator-payments/`, as `npm start` runs it, reading its shipped defaults, with `config.json` in the folder it runs in laid over them. | `node ../bin/end-user/get-validator-payments.js --ids 12345 --start 2026-11-20 --end 2026-11-21` |
-| `node bin/sindarin-sounds.js` | the flags of `sindarin-sounds` above | The Sindarin sounds tool, as `npm run sindarin-sounds` runs it, without the lines npm prints ahead of a command's output, so that the output can be sent to a file. | `node bin/sindarin-sounds.js text.txt > sounds.txt` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
 
 ---

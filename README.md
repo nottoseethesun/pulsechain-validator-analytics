@@ -6,7 +6,7 @@
 
 *In Sindarin, the language of Elrond's house, built from the words Tolkien left and a few made after his: Elrond bo i dalan 'ondren nan ost edhellen, vi galad Ithil, nu 'aladh na lûth garalluin. Rî gelebrin bo i finnel vorn dîn, ar luin, caralluin ar caran i goll hiriol dîn. Trî i chem dîn siria ui sîr na thîw calad elu, luin, caralluin ar caran, nu Ithil bant: lîr, enethil ar tîw. Adel Elrond lenthir ar beraid vain in Edhil. I em sui i narn nelui, "Post Thent", vi "I Berian" Tolkien (1937): mi Imladris, erin aduial enedh laer, Elrond ortha deithad Thrór na gúron ar henna i thîw Ithil, cirth i chenir ero ir síla Ithil adel hain. Sí Ithil pant, ar i chirth tîw PulseChain.*
 
-[Listen to the caption in Sindarin, the language of Elrond's house](./assets/readme-banner-caption_sindarin-language.mp3)
+[Listen to the caption in Sindarin, the language of Elrond's house](https://nottoseethesun.github.io/pulsechain-validator-analytics/)
 
 [![Lint (JS+MD)](https://img.shields.io/github/actions/workflow/status/nottoseethesun/pulsechain-validator-analytics/ci.yml?branch=main&label=lint)](https://github.com/nottoseethesun/pulsechain-validator-analytics/actions/workflows/ci.yml)
 [![Tests (Node 24/26)](https://img.shields.io/github/actions/workflow/status/nottoseethesun/pulsechain-validator-analytics/ci.yml?branch=main&label=tests)](https://github.com/nottoseethesun/pulsechain-validator-analytics/actions/workflows/ci.yml)
@@ -504,21 +504,17 @@ The `docs/` folder holds three references:
 - [`docs/project-commands.md`](docs/project-commands.md): every command,
   with its flags and an example.
 
-Its `sindarin/` folder holds three docs on the banner's caption, which
-is given in Sindarin, an Elvish language of J. R. R. Tolkien's, beside
-the English:
-
-- [`docs/sindarin/banner-caption.md`](docs/sindarin/banner-caption.md):
-  why the language is Sindarin, where the Sindarin departs from the
-  English, and whose words it is made of.
-- [`docs/sindarin/translating.md`](docs/sindarin/translating.md): the
-  method and the rules of grammar by which a text is put into Sindarin.
-- [`docs/sindarin/pronouncing.md`](docs/sindarin/pronouncing.md): the
-  sounds, and how the spoken reading is made.
-
-[`assets/sindarin/MANIFEST.md`](assets/sindarin/MANIFEST.md) lists the
-caption's working files, which `assets/sindarin/` keeps, and the outside
-sources.
+The banner's caption is given in Sindarin, an Elvish language of J. R. R.
+Tolkien's, beside the English, and the link beneath it opens a page that
+plays a spoken reading of the Sindarin.
+[The Listening Page](docs/engineering.md#the-listening-page) says how
+that page is built and deployed. The Sindarin and its reading were made
+with
+[sindarin-language-and-speech-tools](https://github.com/nottoseethesun/sindarin-language-and-speech-tools),
+the owner's tools for Sindarin: a lookup of words in a lexicon of
+Tolkien's languages, a tool that writes a Sindarin text as its sounds,
+and one that speaks it. Its docs give the method, the rules of grammar
+and of pronunciation, and what was chosen for this caption.
 
 ---
 

@@ -11,6 +11,10 @@ api-keys.json.tmp
 /fetch-execution-address/config.json
 /get-validator-payments/config.json
 
+# The site on GitHub Pages, as `npm run build-pages-site -- _site` builds
+# it and the deploy workflow uploads it
+_site/
+
 # Logs
 logs
 *.log
