@@ -510,7 +510,7 @@ plays a spoken reading of the Sindarin.
 [The Listening Page](docs/engineering.md#the-listening-page) says how
 that page is built and deployed. The Sindarin and its reading were made
 with
-[sindarin-language-and-speech-tools](https://github.com/nottoseethesun/sindarin-language-and-speech-tools),
+[tolkien-language-and-speech-tools](https://github.com/nottoseethesun/tolkien-language-and-speech-tools),
 the owner's tools for Sindarin: a lookup of words in a lexicon of
 Tolkien's languages, a tool that writes a Sindarin text as its sounds,
 and one that speaks it. Its docs give the method, the rules of grammar
