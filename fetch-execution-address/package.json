@@ -8,7 +8,7 @@
     "start": "node ../bin/end-user/fetch-execution-address.js"
   },
   "author": "Grok",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": [
     "pulsechain",
     "validator",
