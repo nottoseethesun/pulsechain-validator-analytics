@@ -368,7 +368,7 @@ site from a workflow, and the environment the deploy runs in,
 `github-pages`, takes a deploy from `main` alone.
 
 The Sindarin and its reading were made with
-[sindarin-language-and-speech-tools](https://github.com/nottoseethesun/sindarin-language-and-speech-tools),
+[tolkien-language-and-speech-tools](https://github.com/nottoseethesun/tolkien-language-and-speech-tools),
 the owner's repo of tools for Sindarin, whose docs give the method, the
 sources and what was chosen for this caption. A new Sindarin text or a new
 reading is made there. This repo keeps the caption, in the README, and the
