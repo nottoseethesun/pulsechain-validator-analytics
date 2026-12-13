@@ -2,7 +2,8 @@
  * Tests of how pulsechain-validator-analytics installs
  * crypto-price-fetchers: from GitHub, following its main branch or its
  * latest release, with the versions tool, `npm run github-project-deps`,
- * that switches between the two, at the top and in each tool's package.
+ * that switches between the two, at the top and in each tool's package;
+ * and of the repo's licence, named alike wherever it is named.
  * @module test/dependencies.test
  */
 
@@ -59,6 +60,39 @@ describe("crypto-price-fetchers", () => {
     const packageTop = path.join(path.dirname(store), "..");
     assert.ok(
       fs.existsSync(path.join(packageTop, "bin", "github-project-deps.js")),
+    );
+  });
+});
+
+describe("the repo's licence", () => {
+  it("is the Apache License, version 2.0, in each package.json and in its lockfile's entry for the package, in the README and in LICENSE, which names the repo's contributors", () => {
+    for (const folder of [
+      ".",
+      "get-validator-payments",
+      "fetch-execution-address",
+    ]) {
+      const read = (name) =>
+        JSON.parse(fs.readFileSync(path.join(REPO_TOP, folder, name), "utf8"));
+      assert.equal(read("package.json").license, "Apache-2.0", folder);
+      assert.equal(
+        read("package-lock.json").packages[""].license,
+        "Apache-2.0",
+        folder,
+      );
+    }
+    const readme = fs.readFileSync(path.join(REPO_TOP, "README.md"), "utf8");
+    assert.match(
+      readme,
+      /\nLicensed under the Apache License, Version 2\.0\. See \[LICENSE\]\(LICENSE\)/,
+    );
+    const licence = fs.readFileSync(path.join(REPO_TOP, "LICENSE"), "utf8");
+    assert.match(
+      licence,
+      /^\s*Apache License\n\s*Version 2\.0, January 2004\n/,
+    );
+    assert.equal(
+      licence.includes(`Copyright 2025 ${manifest.name} Contributors`),
+      true,
     );
   });
 });
