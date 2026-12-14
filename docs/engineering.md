@@ -27,6 +27,7 @@ manages his 9mm V3 liquidity positions: its `CLAUDE.md` and
 - [Tests](#tests)
 - [Security Audits](#security-audits)
 - [Dead Code Detection](#dead-code-detection)
+- [npm 12](#npm-12)
 - [CI and Branch Protection](#ci-and-branch-protection)
 - [The Listening Page](#the-listening-page)
 - [Known Bugs](#known-bugs)
@@ -40,10 +41,12 @@ support) version, today 26, and the version two majors before it, today
 24. Every tool, every test and every npm command runs on both, and CI runs
 the gate on each (below).
 
-A working copy needs Node 24 or later, and the packages of the repo and of
-its two tools. From the repo's top folder:
+A working copy needs npm 12, which runs on Node 24 from 24.15 and on
+Node 26 ([npm 12](#npm-12)), and the packages of the repo and of its two
+tools. From the repo's top folder:
 
 ```bash
+npm install --global npm@12   # npm 12, over the npm Node comes with, once
 npm ci
 npm ci --prefix fetch-execution-address
 npm ci --prefix get-validator-payments
@@ -277,6 +280,29 @@ are not gated.
 
 ---
 
+## npm 12
+
+The repo is built with npm 12, whose defaults limit what an install
+fetches and runs, as npm 12.0.0's release notes list. An install fetches
+no dependency from git or from a url (`allow-git` and `allow-remote` are
+`none`). And it runs no dependency's install script, its `preinstall`,
+`install` or `postinstall`, unless `allowScripts`, in the `package.json`
+of the folder installed, names the package; `npm install-scripts ls`
+lists each installed package whose script `allowScripts` does not name.
+No package the top folder, `fetch-execution-address/` or
+`get-validator-payments/` installs has an install script, so none of
+their `package.json` files has `allowScripts`.
+
+npm 12 runs on Node 24 from 24.15, and on Node 26. Node 24 and 26 come
+with npm 11, so a working copy installs npm 12 over it once, as
+[Quick Start](#quick-start) does, and each job of CI that runs npm
+installs it after setting up Node: the major version `NPM_VERSION` names
+at the top of its workflow. A newer major version of npm changes
+`NPM_VERSION` in `ci.yml`, `security-audit.yml` and `pages.yml`, and the
+docs.
+
+---
+
 ## CI and Branch Protection
 
 CI runs the gate again on GitHub, so a change reaches `main` only after it
@@ -285,8 +311,8 @@ request to `main`, and by hand:
 
 | Workflow | Job | Runs |
 | -------- | --- | ---- |
-| `ci.yml` | check-latest-nodejs-lts (Node 26), check-oldest-nodejs-supported (Node 24) | `npm run check`, after installing the repo's packages and each tool's. |
-| `security-audit.yml` | Dependency Audit, Security Lint, Secret Scan | Each audit as a job of its own; Dependency Audit runs `npm run audit:deps`, so the check of actionlint's archives with it. |
+| `ci.yml` | check-latest-nodejs-lts (Node 26), check-oldest-nodejs-supported (Node 24) | `npm run check`, after installing npm 12, then the repo's packages and each tool's. |
+| `security-audit.yml` | Dependency Audit, Security Lint, Secret Scan | Each audit as a job of its own, after installing npm 12, then the repo's packages; Dependency Audit runs `npm run audit:deps`, so the check of actionlint's archives with it. |
 
 The two checks of `ci.yml` are named for their roles, not their Node
 versions, so moving to newer versions renames no check. Each stops at 20
@@ -366,7 +392,7 @@ to `main`, and when it is run by hand:
 
 | Job | Runs |
 | --- | ---- |
-| build-pages-site | `npm ci`, then `npm run build-pages-site -- _site`, and uploads `_site`, a folder git ignores, for Pages. It runs on the newest LTS version of Node, which the workflow names by its role, `lts/*`, so it holds no version to move. |
+| build-pages-site | Installs npm 12, then runs `npm ci` and `npm run build-pages-site -- _site`, and uploads `_site`, a folder git ignores, for Pages. It runs on the newest LTS version of Node, which the workflow names by its role, `lts/*`, so it holds no version to move. |
 | deploy-pages-site | Deploys that upload to GitHub Pages, once the build job has finished. It is the one job given the rights a deploy asks for, and it is skipped on any branch but `main`. |
 
 Two settings of the repo on GitHub go with the workflow: Pages takes its
