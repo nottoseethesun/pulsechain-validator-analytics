@@ -179,14 +179,15 @@ with the owner's password.
 ## crypto-price-fetchers
 
 This repo installs [crypto-price-fetchers](https://github.com/nottoseethesun/crypto-price-fetchers)
-from GitHub, as a dependency the top folder's `npm ci` installs, for
+from npm, as a dependency the top folder's `npm ci` installs, for
 the key store, for the lint rules against printing a secret and against a
-default made with `||` (`no-or-default`), for `run-actionlint`, which runs
-actionlint, the checker of GitHub Actions workflow files, from its
+default made with `||` (`no-or-default`), for `run-actionlint` and
+`run-zizmor`, which run actionlint, the checker of GitHub Actions workflow
+files, and zizmor, their checker for security problems, each from its
 official release, refused unless its SHA-256 and its program's are the
 ones crypto-price-fetchers pins, and for the checks its tests make of each
 command line's help and of the repo's tracked files. Each tool's package
-installs it too, with the same ref, for its helpers: `dayStartSeconds`,
+installs it too, by the same range of its versions, for its helpers: `dayStartSeconds`,
 which reads a day written YYYY-MM-DD and refuses a day the calendar does
 not have, `isHttpUrl`, `endQuietlyWhenOutputCloses`, which ends a command
 line quietly when the program reading its output stops,
@@ -199,15 +200,22 @@ check them against their JSON Schema, the preload of stand-in settings
 the tests hand a tool an empty `config.json` with, in place of the
 owner's, and `decimalFromRaw`, which writes an amount held in a
 smaller unit as exact decimal text.
-`package.json` names its main branch (`#main`), and `package-lock.json`
-keeps the commit installed, which `npm ci` installs.
-crypto-price-fetchers' versions tool, which this repo runs as
-`npm run github-project-deps`, moves it: `-- main` to main's newest
-commit, and `-- release` to its latest release (`#semver:*`), its highest
-version tag. The tool sets the ref, then makes the lockfile again from a
-fresh `node_modules`, and puts both files back if the install fails, in
-the top folder and in each tool's, whose `package.json` names
-crypto-price-fetchers with the same ref.
+
+The three `package.json` files name the same range of its versions,
+`^2.2.0`: 2.2.0 or any later version 2. A test holds them equal, and holds
+the range to 2.2.0 or later, the first version whose runners of actionlint
+and zizmor try each download three times, each on a connection of its
+own. Each `package-lock.json` keeps the version installed, which `npm ci`
+installs. A change there reaches this repo in a newer version, once each
+lockfile takes it. From the repo's top folder, these set each
+`package.json`'s range to start at the newest version on npm, and install
+that version, which each lockfile then keeps:
+
+```bash
+npm install crypto-price-fetchers@latest
+npm install --prefix fetch-execution-address crypto-price-fetchers@latest
+npm install --prefix get-validator-payments crypto-price-fetchers@latest
+```
 
 ---
 

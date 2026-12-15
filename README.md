@@ -76,7 +76,6 @@ today, so the list is empty.
   - [Api Keys](#api-keys)
 - [Optional: Verify Download](#optional-verify-download)
 - [Update](#update)
-  - [Versions of crypto-price-fetchers](#versions-of-crypto-price-fetchers)
 - [Uninstall](#uninstall)
 - [Run](#run)
   - [fetch-execution-address.js](#fetch-execution-addressjs-1)
@@ -141,8 +140,8 @@ JSON, last:
 - A terminal.
 - Node 24 or later, from [nodejs.org](https://nodejs.org/), with npm, the
   package manager that comes with it, which installs a project's packages
-  and runs the commands its `package.json` names. The repo is tested on
-  Node 24 and 26.
+  and runs the commands its `package.json` names. The repo is built and
+  tested with npm 12, on Node 24 and 26.
 - git, the version-control program, to clone the repo from GitHub, the
   website that hosts it.
 - The validators' indices or public keys.
@@ -164,12 +163,10 @@ npm ci --prefix get-validator-payments
 ```
 
 The top folder's install brings what the gate runs
-([Lint & Test](#lint--test)), including, from GitHub,
+([Lint & Test](#lint--test)), including, from npm,
 crypto-price-fetchers. From crypto-price-fetchers, this repo runs its key
-manager, which saves and lists the api keys; its versions tool, which
-moves crypto-price-fetchers to its newest commit of main or its latest
-release; its bin
-`run-actionlint`, which the lint runs; and its checks of each command
+manager, which saves and lists the api keys; its bins
+`run-actionlint` and `run-zizmor`, which the lint runs; and its checks of each command
 line's help and of the repo's tracked files, which the tests run. Each
 tool's install brings what the tool runs on: commander, the package that
 reads its command line, and crypto-price-fetchers, whose helpers check a
@@ -206,13 +203,13 @@ git rev-parse HEAD
 git ls-remote https://github.com/nottoseethesun/pulsechain-validator-analytics.git main
 ```
 
-`npm ci` checks every package it downloads from npm's registry against
+`npm ci` downloads every package from npm's registry, checks each against
 the hash `package-lock.json` keeps for it, its `integrity`, and stops when
-one differs. crypto-price-fetchers comes from GitHub instead, at the
-commit each lockfile names. actionlint, the checker of GitHub Actions
-workflow files that the lint runs, is downloaded by crypto-price-fetchers'
-bin `run-actionlint`, which refuses it unless its SHA-256 is the one that
-repo pins.
+one differs. actionlint and zizmor, the checkers of GitHub Actions
+workflow files that the lint runs, the second for security problems, are
+downloaded by crypto-price-fetchers' bins `run-actionlint` and
+`run-zizmor`, which refuse each unless its SHA-256 is the one that repo
+pins.
 
 ---
 
@@ -231,39 +228,6 @@ npm ci --prefix get-validator-payments
 The tools' `config.json` files are yours, and git ignores them, so a pull
 leaves them as they are; a newer commit may change the shipped defaults
 in a `config-example.json`, which any setting of yours stays laid over.
-
-### Versions of crypto-price-fetchers
-
-The top folder and each tool's folder install crypto-price-fetchers
-straight from its GitHub project, rather than from npm's registry, at the
-commit each lockfile names, so this step is optional. Each `package.json`
-names it with the same ref: `#main`, its main branch,
-which this repo follows, or `#semver:*`, its latest release, its highest
-version tag. Each `package-lock.json` keeps the commit the ref named when
-the lockfile was made, and `npm ci` installs that commit.
-
-crypto-price-fetchers also holds the tool that moves it: its versions
-tool, which this repo runs as `npm run github-project-deps`. It sets the
-ref in each folder's `package.json`, then makes each `package-lock.json`
-again from a fresh `node_modules`. If an install fails, every
-`package.json` and `package-lock.json` goes back as it was, and
-`node_modules` is installed again from them. From the repo's top folder,
-the newest commit of main:
-
-```bash
-npm run github-project-deps -- main
-```
-
-The latest release:
-
-```bash
-npm run github-project-deps -- release
-```
-
-No release can be installed yet: every release of crypto-price-fetchers,
-the newest being 1.3.0, came before its `package.json`, so `release`
-fails, and the files go back as they were. It works once a release with a
-`package.json` is tagged.
 
 ---
 
@@ -458,9 +422,9 @@ The gate, LP Ranger's, runs the lint, the tests and the security audits,
 and must pass before every commit and push. The lint runs ESLint, which
 checks JavaScript against rules; markdownlint, which checks the form of
 Markdown files; the check of Prettier, a program that formats code;
-actionlint, which checks the GitHub Actions workflow files; and knip,
-which finds files nothing uses. From the repo's top folder, after the
-installs:
+actionlint, which checks the GitHub Actions workflow files; zizmor, which
+checks them for security problems; and knip, which finds files nothing
+uses. From the repo's top folder, after the installs:
 
 ```bash
 npm run lint      # the linters above
