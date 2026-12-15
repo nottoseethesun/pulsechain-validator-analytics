@@ -54,12 +54,11 @@ npm run check
 ```
 
 `npm ci` installs crypto-price-fetchers, the owner's repo of code his
-projects share, too, from GitHub, at the commit `package-lock.json` keeps
-for its main branch, and so does `npm ci` in each tool's folder, at the
-commit its own lockfile keeps. Its versions tool, which
-this repo runs as `npm run github-project-deps`, moves it: `-- main` to
-main's newest commit, and `-- release` to its latest release (see
-[crypto-price-fetchers](architecture.md#crypto-price-fetchers)).
+projects share, too, from npm, at the version `package-lock.json` keeps,
+and so does `npm ci` in each tool's folder, at the version its own
+lockfile keeps
+([crypto-price-fetchers](architecture.md#crypto-price-fetchers) says how
+a newer one is taken).
 
 ---
 
@@ -203,12 +202,12 @@ endpoint, served on a local port.
 | `validator-payments-amounts.test.js` | The payments calculator's amounts, added up as BigInt and written as exact decimal PLS: a full exit's payment above the stake, from an amount in gwei above 2^53, and two partial withdrawals of 0.1 and 0.2 PLS that make 0.3. |
 | `validator-payments-retries.test.js` | The payments calculator's retries, through the seam of `retry`, a wait and printers of the test's own: a wait, and the words that it tries again, only when another attempt follows, and the answer of the attempt that succeeds. |
 | `command-lines.test.js` | Both command lines, run as their owner runs them, with the owner's settings files handed to them empty through crypto-price-fetchers' preload of stand-in settings: their help, the address lookup's, from a copy of it, with the beacon api of the copy's `config-example.json`, one of the test's own, as `--beacon-url`'s default, their output, their refusals and their exit codes, a day the calendar does not have, a `--beacon-url` that is no http or https url, a copy of the address lookup in a temp folder run with a refused `config.json`, whose help shows the copy's shipped default and whose other runs stop, with one whose beacon api takes the shipped one's place, with one whose `request_timeout_ms` of 200 ends its wait for a beacon api that never answers, the error printed in the validator's place, and with shipped defaults that leave the beacon api out, which stop every run, and a payments `config.json` with a `gwei_to_pls` of "abc" or of no power of ten, a `concurrency` of "two", or several problems at once among the refusals; a `--start` on or after `--end` refused, naming `--start`, before anything is asked; and a run whose output's reader stops reading, as `head` does, ending with exit code 1; and each start file in `bin/end-user/` run with only the packages `npm ci` installs in its tool's folder, from a temp folder that holds a copy of it beside links to that folder and to `lib/`, the code both tools share. |
-| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr, each run with the owner's settings files handed to it empty: the two tools', the key manager's, that of the builder of the site on GitHub Pages, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, its versions tool and `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them. |
+| `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr, each run with the owner's settings files handed to it empty: the two tools', the key manager's, that of the builder of the site on GitHub Pages, `bin/unlock-api-keys.sh`'s, run with bash, and that of the bin of crypto-price-fetchers the npm targets run, `run-actionlint`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them. |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, and the copy of `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)). |
 | `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in this doc or `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside every one the `.gitignore` names. |
 | `readme-banner-caption.test.js` | The README's banner: the caption beneath the image is the image's alt text word for word, in two paragraphs, and the paragraph after the caption is a link, whose words begin "Listen to the caption in Sindarin,", to the repo's site on GitHub Pages ([The Listening Page](#the-listening-page)). |
 | `pages-site.test.js` | The site on GitHub Pages ([The Listening Page](#the-listening-page)): the README's banner as the builder reads it, a paragraph written over several lines and a colon within the Sindarin among its cases, and a README with no banner, a caption that is not two paragraphs in italics, a second paragraph that does not introduce its Sindarin, or no link beneath the caption refused; a page's values written in place of their names, with the characters HTML reads as markup written as text, and a page that asks for a value the site has not, or has no place for one, refused; the site built from this repo, its page and the reading's audio file and no other, one player with its controls that plays nothing by itself, the audio file as the repo keeps it, the README's caption on the page, its Sindarin marked as Sindarin and named as the words of what the player plays, a second build over the first, and a folder that holds another file refused; and the builder's command line, its files printed with exit code 0, and exit code 1 for such a folder and for no folder named. |
-| `dependencies.test.js` | crypto-price-fetchers installed from GitHub, following its main branch or its latest release, by the top package and each tool's with the same ref, `npm run github-project-deps` running its versions tool, and the repo's licence, the Apache License, version 2.0, named alike in each `package.json`, each lockfile, the README and `LICENSE`. |
+| `dependencies.test.js` | crypto-price-fetchers installed from npm by the same range of its versions, from 2.2.0, by the top package and each tool's, each lockfile installing 2.2.0 or later; every dependency in each `package.json`, and every package each lockfile holds, from npm's registry, none from git or a url; no package with an install script, and no `allowScripts`; and the repo's licence, the Apache License, version 2.0, named alike in each `package.json`, each lockfile, the README and `LICENSE`. |
 
 `test/helpers/` holds the stand-ins:
 
@@ -285,7 +284,10 @@ are not gated.
 The repo is built with npm 12, whose defaults limit what an install
 fetches and runs, as npm 12.0.0's release notes list. An install fetches
 no dependency from git or from a url (`allow-git` and `allow-remote` are
-`none`). And it runs no dependency's install script, its `preinstall`,
+`none`), so every dependency of the three folders, crypto-price-fetchers
+among them, comes from npm's registry, by a range of versions
+(`test/dependencies.test.js` holds them to it). And it runs no
+dependency's install script, its `preinstall`,
 `install` or `postinstall`, unless `allowScripts`, in the `package.json`
 of the folder installed, names the package; `npm install-scripts ls`
 lists each installed package whose script `allowScripts` does not name.

@@ -97,18 +97,17 @@ argument.
 ## crypto-price-fetchers
 
 The top `package.json` and each tool's install crypto-price-fetchers from
-GitHub, following its main branch (`#main`), the same ref in all three;
-each `package-lock.json` keeps the commit installed. The tools use its
+npm, by the same range of its versions in all three; each
+`package-lock.json` keeps the version installed, and
+[crypto-price-fetchers](docs/architecture.md#crypto-price-fetchers) says
+how a newer one is taken. No dependency comes from git or a url, which
+npm 12 refuses (the owner's rule); `test/dependencies.test.js` holds the
+repo to both. The tools use its
 helpers for a day, an url, a closed pipe, a time limit on each request, an
 address's EIP-55 form, the check of `config.json` against its schema and
 an amount's exact decimal text,
 and the tests its checks of each command line's help and of the repo's
-tracked files (`test/repo-checks.test.js`). crypto-price-fetchers'
-versions tool, which this repo runs as
-`npm run github-project-deps -- main|release`, sets the ref in all three
-to `#main` or `#semver:*` (the latest release) and makes each lockfile
-again; the tool lives there, and this repo keeps no copy.
-`test/dependencies.test.js` holds the refs to that.
+tracked files (`test/repo-checks.test.js`).
 
 ## Docs
 

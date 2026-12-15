@@ -12,10 +12,9 @@
  * before anything is asked of the chain. `COMMAND_LINES` lists the two
  * tools, the key manager and its commands, the builder of the repo's
  * site on GitHub Pages, `bin/build-pages-site.js`,
- * `bin/unlock-api-keys.sh`, which bash runs, and the bins of
- * crypto-price-fetchers the npm targets run: its versions tool, which
- * `npm run github-project-deps` runs, and `run-actionlint`, which the lint
- * and `npm run audit:actionlint` run. A second test
+ * `bin/unlock-api-keys.sh`, which bash runs, and the bin of
+ * crypto-price-fetchers the npm targets run: `run-actionlint`, which the
+ * lint and `npm run audit:actionlint` run. A second test
  * holds the list to the repo, the tools' own packages included, so a
  * command line added later is held to the rule too.
  */
@@ -89,7 +88,6 @@ const COMMAND_LINES = Object.freeze(
     { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
     { file: "bin/build-pages-site.js", command: [] },
     { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
-    { file: DEPENDENCY_BINS["github-project-deps"], command: [] },
     { file: DEPENDENCY_BINS["run-actionlint"], command: [] },
   ].map((commandLine) => ({ ...commandLine, env: NO_OWN_SETTINGS })),
 );
