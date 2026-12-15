@@ -165,8 +165,8 @@ npm ci --prefix get-validator-payments
 The top folder's install brings what the gate runs
 ([Lint & Test](#lint--test)), including, from npm,
 crypto-price-fetchers. From crypto-price-fetchers, this repo runs its key
-manager, which saves and lists the api keys; its bin
-`run-actionlint`, which the lint runs; and its checks of each command
+manager, which saves and lists the api keys; its bins
+`run-actionlint` and `run-zizmor`, which the lint runs; and its checks of each command
 line's help and of the repo's tracked files, which the tests run. Each
 tool's install brings what the tool runs on: commander, the package that
 reads its command line, and crypto-price-fetchers, whose helpers check a
@@ -205,10 +205,11 @@ git ls-remote https://github.com/nottoseethesun/pulsechain-validator-analytics.g
 
 `npm ci` downloads every package from npm's registry, checks each against
 the hash `package-lock.json` keeps for it, its `integrity`, and stops when
-one differs. actionlint, the checker of GitHub Actions
-workflow files that the lint runs, is downloaded by crypto-price-fetchers'
-bin `run-actionlint`, which refuses it unless its SHA-256 is the one that
-repo pins.
+one differs. actionlint and zizmor, the checkers of GitHub Actions
+workflow files that the lint runs, the second for security problems, are
+downloaded by crypto-price-fetchers' bins `run-actionlint` and
+`run-zizmor`, which refuse each unless its SHA-256 is the one that repo
+pins.
 
 ---
 
@@ -421,9 +422,9 @@ The gate, LP Ranger's, runs the lint, the tests and the security audits,
 and must pass before every commit and push. The lint runs ESLint, which
 checks JavaScript against rules; markdownlint, which checks the form of
 Markdown files; the check of Prettier, a program that formats code;
-actionlint, which checks the GitHub Actions workflow files; and knip,
-which finds files nothing uses. From the repo's top folder, after the
-installs:
+actionlint, which checks the GitHub Actions workflow files; zizmor, which
+checks them for security problems; and knip, which finds files nothing
+uses. From the repo's top folder, after the installs:
 
 ```bash
 npm run lint      # the linters above

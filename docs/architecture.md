@@ -181,8 +181,9 @@ with the owner's password.
 This repo installs [crypto-price-fetchers](https://github.com/nottoseethesun/crypto-price-fetchers)
 from npm, as a dependency the top folder's `npm ci` installs, for
 the key store, for the lint rules against printing a secret and against a
-default made with `||` (`no-or-default`), for `run-actionlint`, which runs
-actionlint, the checker of GitHub Actions workflow files, from its
+default made with `||` (`no-or-default`), for `run-actionlint` and
+`run-zizmor`, which run actionlint, the checker of GitHub Actions workflow
+files, and zizmor, their checker for security problems, each from its
 official release, refused unless its SHA-256 and its program's are the
 ones crypto-price-fetchers pins, and for the checks its tests make of each
 command line's help and of the repo's tracked files. Each tool's package
