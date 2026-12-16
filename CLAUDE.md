@@ -135,8 +135,9 @@ introduces what its reader needs in a few words.
 
 Each fact lives in one text, its home, and the other texts link to its
 heading. The three docs above are the homes of what they cover. The README
-is the home of a user's steps; `docs/glossary.md`, of tools and terms; and
-a topic's own doc, where the repo has one, of that topic. This file is the
+is the home of a user's steps; `docs/glossary.md`, of tools and terms,
+which only the README links (the owner's rule); and a topic's own doc,
+where the repo has one, of that topic. This file is the
 home of rules, with links to the docs that hold their facts, and states no
 fact a doc holds.
 
