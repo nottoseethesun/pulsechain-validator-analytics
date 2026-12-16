@@ -20,8 +20,10 @@
  * `beacon_url` in the settings, and the time limit on a lookup is
  * `request_timeout_ms` there: the shipped defaults,
  * `config-example.json` beside this file, which git keeps and which holds
- * every setting, with `config.json`, beside it, which git ignores, laid
- * over them. crypto-price-fetchers' shared reader of settings files
+ * every setting, with the user's `config.json` laid over them, in the
+ * tool's folder in the folder of the user's own files, in the home folder
+ * (`ownSettingsFile`, `../lib/own-folder.js`), which an update of the
+ * installed package keeps. crypto-price-fetchers' shared reader of settings files
  * (`crypto-price-fetchers/lib/settings-file`), which every tool of the
  * owner's projects reads its settings with, reads each file and holds
  * it to `SETTINGS_SCHEMA`, built from crypto-price-fetchers' kinds of
@@ -41,14 +43,13 @@ import {
 } from "crypto-price-fetchers/lib/settings-file";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { fetchWithinTimeLimit } from "crypto-price-fetchers/lib/time-limited-fetch";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+import { ownSettingsFile } from "../lib/own-folder.js";
 
 /** The shipped defaults, beside this file, which git keeps: every setting, with its default. */
 const SHIPPED_FILE = fileURLToPath(
   new URL("./config-example.json", import.meta.url),
 );
-
-/** The settings laid over the shipped defaults, beside this file, which git ignores. */
-const SETTINGS_FILE = fileURLToPath(new URL("./config.json", import.meta.url));
 
 /**
  * The JSON Schema of config.json: the beacon node's api, how long a
@@ -80,19 +81,22 @@ export function readShippedSettings(file = SHIPPED_FILE) {
 }
 
 /**
- * Lays the settings of config.json over the shipped defaults, once
- * config.json holds to the schema; a missing one gives none.
+ * Lays the settings of the user's config.json over the shipped defaults,
+ * once that file holds to the schema; a missing one gives none.
  *
  * @param {{beacon_url: string, request_timeout_ms: number}} shipped - The shipped defaults (`readShippedSettings`)
- * @param {string} [file] - `config.json` beside this file, unless a test names another
+ * @param {string} [file] - The user's `config.json`, in the tool's folder in the folder of the user's own files (`ownSettingsFile`), unless a caller names another; each problem names it as it is given
  * @returns {{beacon_url: string, request_timeout_ms: number}} The settings
  * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schema finds, every problem listed
  */
-export function readSettings(shipped, file = SETTINGS_FILE) {
+export function readSettings(
+  shipped,
+  file = ownSettingsFile("fetch-execution-address", settingsFolder),
+) {
   const own = readOwnSettings({
     ownFile: file,
     schema: SETTINGS_SCHEMA,
-    ownName: "fetch-execution-address/config.json",
+    ownName: file,
   });
   return laySettings(shipped, own);
 }

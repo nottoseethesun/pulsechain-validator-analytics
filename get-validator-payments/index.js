@@ -3,16 +3,18 @@
  *
  * This script acts as a command-line client for the getValidatorPayments function.
  * It parses user input from command-line arguments, with commander, reads the settings, the shipped
- * defaults with config.json from the working directory laid over them, reads --start and --end in
+ * defaults with the user's config.json laid over them, in this tool's folder in the folder of the user's
+ * own files (`../lib/own-folder.js`), reads --start and --end in
  * their time zone and turns each into seconds since 1970-01-01 00:00:00 UTC, the period's first and
  * last seconds (`./local-time.js`), prints the period, and calls the function with the validators,
  * those two seconds and the settings.
  *
  * Installation:
- * - Run `npm ci` to install dependencies (commander, for the command line, and crypto-price-fetchers). Node.js 24 or later.
- * - Run via the repo's bin/end-user/get-validator-payments.js, from the folder that holds your own config.json, if
- *   you keep one, beside the shipped config-example.json, this one:
- *   node ../bin/end-user/get-validator-payments.js --ids=<public-key>,12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"
+ * - Node.js 24 or later. `npm install --global pulsechain-validator-analytics` gives the command; in a clone
+ *   of the repo, `npm ci` installs the dependencies (commander, for the command line, and crypto-price-fetchers).
+ * - Run as the command the package gives, from any folder, or via the repo's
+ *   bin/end-user/get-validator-payments.js:
+ *   get-validator-payments --ids=<public-key>,12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"
  *
  * Usage:
  * - --ids: Comma-separated list of validator IDs (public keys, 0x and 96 hex digits, or indices like '12345') (required).
@@ -36,6 +38,8 @@ import {
   VALIDATOR_IDS_DESCRIPTION,
   validatorIdsParser,
 } from "../lib/validator-ids.js";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+import { ownSettingsFile } from "../lib/own-folder.js";
 import {
   getValidatorPayments,
   readConfig,
@@ -47,8 +51,14 @@ import {
   wallClockSeconds,
 } from "./local-time.js";
 
-/** What the help says after the options. */
-const HELP_AFTER = `
+/**
+ * What the help says after the options.
+ *
+ * @param {string} ownFile - The user's config.json (`ownSettingsFile`)
+ * @returns {string} The text
+ */
+function helpAfter(ownFile) {
+  return `
 The period counted runs from --start to --end, both counted, to the
 second, so "2026-01-01 00:00:00" to "2026-12-31 23:59:59" counts the whole
 of 2026. Each is a date and a time on the 24-hour clock, in quotes, since
@@ -65,28 +75,30 @@ printed last gives periodOver, false for a period not yet over;
 blocksCounted, the first and last slots of the range whose blocks were
 counted, either of which may hold no block, with their times in UTC, or
 null when none was; and the totals, in PLS, as exact decimal text. The
-settings are the shipped defaults, config-example.json in
-get-validator-payments/, with config.json, in the folder it runs in, laid
-over them, so the examples run in get-validator-payments/, where your own
-config.json, if you keep one, lies beside the shipped config-example.json.
-See the file header of fetch-validator-payments.js for details.
+settings are the shipped defaults, config-example.json in the tool's
+folder, with your config.json laid over them, read from
+  ${ownFile}
+whichever folder the command runs in. That file is in ~/.config, or in the
+folder XDG_CONFIG_HOME names, so an update of the package leaves it as it
+is. In a clone of the repo, run node bin/end-user/get-validator-payments.js
+from its top folder in place of get-validator-payments. See the file
+header of fetch-validator-payments.js for details.
 
 Examples:
   What two validators were paid in the tax year 2026, where it is the calendar year, by address, in this computer's time zone, as the settings ship:
-    $ node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
+    $ get-validator-payments --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
   The same year in New York's time, wherever the computer is:
-    $ node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59" --tz America/New_York
+    $ get-validator-payments --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59" --tz America/New_York
   The United Kingdom's tax year 2026-27, from 6 April 2026 through 5 April 2027, in London's time:
-    $ node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-04-06 00:00:00" --end "2027-04-05 23:59:59" --tz Europe/London
+    $ get-validator-payments --ids 12345,12346 --start "2026-04-06 00:00:00" --end "2027-04-05 23:59:59" --tz Europe/London
   What one validator was paid on one day, in UTC:
-    $ node ../bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
-  The same day, through npm:
-    $ npm start -- --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
+    $ get-validator-payments --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
 
 Exit codes:
   0  the totals were printed, as JSON, last
   1  a mistake in the arguments, a run that failed, or the program
      reading the output stopped reading before the totals reached it`;
+}
 
 /**
  * Checks a date and time, as commander parses it.
@@ -170,7 +182,7 @@ function zoneOf(tz, config) {
 function periodOf(command, { start, end, zone }) {
   if (zone === undefined)
     command.error(
-      "error: this computer's time zone cannot be read; name one with --tz, such as --tz America/New_York, or with timezone in config.json.",
+      `error: this computer's time zone cannot be read; name one with --tz, such as --tz America/New_York, or with timezone in ${ownSettingsFile("get-validator-payments", settingsFolder)}.`,
     );
   const first = momentOf(command, "--start <date-time>", start, zone);
   const last = momentOf(command, "--end <date-time>", end, zone);
@@ -229,7 +241,10 @@ function buildCommand() {
       dateTime,
     )
     .option("--tz <zone>", zoneDescription(), timeZone)
-    .addHelpText("after", HELP_AFTER);
+    .addHelpText(
+      "after",
+      helpAfter(ownSettingsFile("get-validator-payments", settingsFolder)),
+    );
 }
 
 endQuietlyWhenOutputCloses();

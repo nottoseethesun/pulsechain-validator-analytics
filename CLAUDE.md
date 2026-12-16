@@ -29,12 +29,12 @@ of time, by address. Each is a package of its own, with its own
 `package.json`: a command line, declared with commander, the package that
 reads a command line's options, beside the module that does its work, which
 the tests run directly. `lib/validator-ids.js` checks the validators both
-take. The payments calculator's settings are its shipped defaults, with
-the `config.json` of the folder it runs in laid over them, which the
-command line reads and hands the calculator; the module reads nothing as
-it loads. The address lookup's command line reads its shipped defaults,
-with the `config.json` beside them laid over them, for `--beacon-url`'s
-default.
+take. Each tool's settings are its shipped defaults, with the user's
+`config.json` laid over them, from the folder of the user's own files
+([Where things are](#where-things-are)): the payments calculator's
+command line reads them and hands them to the calculator, and the address
+lookup's reads them for `--beacon-url`'s default; no module reads
+anything as it loads.
 
 ## Where things are
 
@@ -45,15 +45,19 @@ file for each tool, `fetch-execution-address.js` and
 manager. Any other program goes anywhere under `bin/` but there: `bin/`
 itself holds `unlock-api-keys.sh`, which a terminal sources rather than
 runs. Each tool's code and packages stay in
-its own folder. The payments calculator reads `config.json` from the
-folder it runs in.
+its own folder. A user's settings and keys are in the folder of the user's
+own files, `pulsechain-validator-analytics/` in `~/.config`, or in the
+folder `XDG_CONFIG_HOME` names by its full path, for a clone and an
+installed package alike, never in the repo's or the package's folders
+(the owner's rule of 2026-12-16); `lib/own-folder.js` names its files,
+and [The User's Files](docs/architecture.md#the-users-files) says how.
 
 ## Settings
 
 No setting's default is written in a tool's code, the owner's rule: each
 tool reads its `config-example.json` as its shipped defaults, which must
-hold every setting it reads, and lays its `config.json` over them, so a
-missing `config.json` gives the shipped defaults. Before the payments
+hold every setting it reads, and lays the user's `config.json` over them,
+so a missing `config.json` gives the shipped defaults. Before the payments
 calculator takes a setting, `readConfig` checks each file against its
 JSON Schema, `SETTINGS_SCHEMA` in
 `get-validator-payments/fetch-validator-payments.js`, a description in JSON
@@ -71,25 +75,32 @@ wrong kind, or a setting the shipped defaults leave out stops the run,
 with every problem listed, one line each; a value is refused, never
 corrected. A schema names only the keys its tool reads; a key is added to
 one with the owner's go-ahead. The top `config-example.json` holds only
-`apiKeys`, which the key store checks as it reads it, with the owner's
-top `config.json` laid over it. Each `config.json` ships with a
-`config-example.json` beside it, which git keeps and never ignores, and
-every `config.json` is the owner's, which git ignores. The owner's rule is
-that no `config.json` is committed, which crypto-price-fetchers'
-`configExampleProblems`, in `test/repo-checks.test.js`, holds the repo
-to. No test reads the owner's `config.json`: a run of a tool hands it
-empty through crypto-price-fetchers' preload of stand-in settings
-(`crypto-price-fetchers/lib/stand-in-settings`).
+`apiKeys`, which the key store checks as it reads it, with the
+user's `config.json` in the folder of the user's own files laid over it.
+Each `config-example.json` is in the repo, which git keeps and never
+ignores, and ships in the package; the `.gitignore` names a `config.json`
+beside each, so no file of a user's of that name in the repo's folders is
+committed. The owner's rule is that no `config.json` is committed, which
+crypto-price-fetchers' `configExampleProblems`, in
+`test/repo-checks.test.js`, holds the repo to. No test reads the owner's
+files: a run of a tool is given a folder of the user's own files of the
+tests' own, in `XDG_CONFIG_HOME`, whose `config.json` files are handed to
+it empty through crypto-price-fetchers' preload of stand-in settings
+(`crypto-price-fetchers/lib/stand-in-settings`), or written there by a
+test.
 
 ## Keys
 
 The tools send no api key today. Should they come to, the key is kept as the
 key store of crypto-price-fetchers, the owner's repo of code his projects
 share, which this repo installs (below), keeps keys
-(`crypto-price-fetchers/api-key-store`): the service is listed in the top
-`config.json` under `apiKeys`, `npm run api-keys` runs the manager
-(`bin/end-user/manage-api-keys.js`), and `source ./bin/unlock-api-keys.sh`, a
-script in `bin/`, keeps the password for a terminal.
+(`crypto-price-fetchers/api-key-store`): the service is listed under
+`apiKeys` in the top `config-example.json`, the command
+`pulsechain-validator-analytics-api-keys`, or `npm run api-keys` in a
+clone, runs the manager (`bin/end-user/manage-api-keys.js`), which keeps
+the keys in `api-keys.json` in the folder of the user's own files, and
+`source ./bin/unlock-api-keys.sh`, a script in `bin/`, keeps the password
+for a terminal.
 `bin/unlock-api-keys.sh` is a copy of crypto-price-fetchers', which a
 test holds it to; a change to it is made there. A key is never a setting in a file git keeps, nor a command-line
 argument.
@@ -104,8 +115,8 @@ how a newer one is taken. No dependency comes from git or a url, which
 npm 12 refuses (the owner's rule); `test/dependencies.test.js` holds the
 repo to both. The tools use its
 helpers for a day, an url, a closed pipe, a time limit on each request, an
-address's EIP-55 form, the check of `config.json` against its schema and
-an amount's exact decimal text,
+address's EIP-55 form, the folder of the user's own files, the check of
+`config.json` against its schema and an amount's exact decimal text,
 and the tests its checks of each command line's help and of the repo's
 tracked files (`test/repo-checks.test.js`).
 
@@ -241,12 +252,18 @@ a check's or a file's name, so `main`'s required checks stay as they are.
 
 ## The Package on npm
 
-The repo is published on npm as `pulsechain-validator-analytics`: its
-modules alone, the address lookup's, the payments calculator's and the
-reading of a date and time in a time zone, which a program imports by
-the subpaths `exports` names, and no command; the tools run from a clone
-(the owner's decision of 2026-12-15). `docs/publish-to-npm.md` holds the
-facts; the rules:
+The repo is published on npm as `pulsechain-validator-analytics`, with
+everything it gives a user (the owner's decision of 2026-12-16): each
+program of `bin/end-user/` as a command (`bin`), `fetch-execution-address`,
+`get-validator-payments` and `pulsechain-validator-analytics-api-keys`,
+the key manager's named for the project, since several of the owner's
+packages give crypto-price-fetchers' key manager and one path holds them
+all; the modules a program imports by the subpaths `exports` names, the
+address lookup's, the payments calculator's and the reading of a date and
+time in a time zone; `bin/unlock-api-keys.sh`; and the docs. What only
+the repo's development uses, such as the tests, the settings of the lint
+and the workflows, stays out. `docs/publish-to-npm.md` holds the facts;
+the rules:
 
 - `files` names the files the package ships one by one, and a folder
   only where git keeps every file in it, since the `.gitignore` does not

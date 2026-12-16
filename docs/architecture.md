@@ -23,6 +23,7 @@ Three companion references sit alongside this one:
 ## Table of Contents
 
 - [The Tools](#the-tools)
+- [The User's Files](#the-users-files)
 - [The Execution Address](#the-execution-address)
 - [The Payments Calculator](#the-payments-calculator)
 - [Api Keys](#api-keys)
@@ -47,13 +48,37 @@ tests run directly. `lib/validator-ids.js` is the check of the validators
 both command lines take: each a public key, 0x and 96 hex digits, or an
 index.
 
-The modules that do the tools' work, with the one that reads a date and
-time in a time zone, `get-validator-payments/local-time.js`, are also a
-package on npm, `pulsechain-validator-analytics`, which a program of your
-own installs with no clone of the repo:
-[`run-programmatically.md`](run-programmatically.md) shows its use, and
-[`publish-to-npm.md`](publish-to-npm.md) what it holds and how a version
-reaches npm. The command lines run from a clone.
+The repo is also a package on npm, `pulsechain-validator-analytics`,
+which installs with no clone of the repo. Installed with
+`npm install --global`, it gives each command line as a command, the key
+manager's among them, each the start file in `bin/end-user/` that a clone
+runs. Installed in a project of your own, it gives a program the modules
+that do the tools' work, with the one that reads a date and time in a
+time zone, `get-validator-payments/local-time.js`.
+[`publish-to-npm.md`](publish-to-npm.md) says what it holds and how a
+version reaches npm, and [`run-programmatically.md`](run-programmatically.md)
+shows the modules' use.
+
+---
+
+## The User's Files
+
+What is the user's, each tool's settings and the key store's list of
+services and its keys, is kept apart from the code, in the folder of the
+user's own files, in the home folder, which the README's
+[Configure](../README.md#configure) names, with each file it holds. npm
+empties an installed package's folder at each update, so a file kept
+there would be lost, and a clone of the repo and the installed package
+read the same files, so neither holds one. The shipped defaults stay
+beside the code: each tool's
+`config-example.json`, in its folder, and the top `config-example.json`,
+which lists the services. A missing settings file gives the shipped
+defaults; the key manager writes `api-keys.json`, and makes the folder
+when it is not there. `lib/own-folder.js` works out each path when it is
+asked, with crypto-price-fetchers' `settingsFolder`, which each caller
+hands it from its own packages: `lib/`, the code both tools share,
+imports no package, so a tool of a clone runs with the packages its own
+folder installs.
 
 ---
 
@@ -65,8 +90,8 @@ which the beacon chain keeps on its record of the validator.
 public key or index, at the beacon chain's finalized state, through a beacon
 node's api: `beacon_url` in its settings, the shipped defaults in
 `fetch-execution-address/config-example.json`, the public one on
-PulseChain's own domain, with the owner's `config.json`, beside it, which
-git ignores, laid over them, unless `--beacon-url` names another
+PulseChain's own domain, with the user's `config.json` laid over them
+([The User's Files](#the-users-files)), unless `--beacon-url` names another
 (`readShippedSettings`, `readSettings`). When `config.json` is refused,
 the command line's help shows the shipped default and any other run stops
 on its problems; when the shipped defaults are refused, every run stops,
@@ -204,9 +229,9 @@ transaction's receipt, fails the run, rather than leaving its payments out
 of the totals.
 
 The settings are the shipped defaults, `config-example.json` beside the
-calculator's code, which holds every setting, with `config.json` in the
-folder the command line runs in laid over them, each setting there taking
-the place of the same one. `readConfig` reads them, and
+calculator's code, which holds every setting, with the user's
+`config.json` laid over them ([The User's Files](#the-users-files)), each
+setting there taking the place of the same one. `readConfig` reads them, and
 `get-validator-payments/index.js`, which
 `bin/end-user/get-validator-payments.js` loads, hands them to the
 calculator: the beacon api and rpc endpoint, the seconds per slot, gwei
@@ -238,14 +263,16 @@ crypto-price-fetchers, the owner's repo of code his projects share
 ([crypto-price-fetchers](#crypto-price-fetchers)), set up as in
 pulsechain-analytics and x1-validator-analytics, the owner's other projects
 that install it: the top `config-example.json` lists the services whose
-keys the programs send, under `apiKeys`, empty today, and the owner's
-`config.json` beside it may list others in its place; this repo's
-`npm run api-keys`
-runs the store's key manager, and `bin/unlock-api-keys.sh`, a script in
-the repo's `bin/` and a copy of crypto-price-fetchers', keeps the password
-for a terminal. A key would be kept in `api-keys.json`, which git, the
-version-control program that keeps the repo's history, ignores, encrypted
-with the owner's password.
+keys the programs send, under `apiKeys`, empty today, and the user's
+`config.json` in the folder of the user's own files may list others in
+its place ([The User's Files](#the-users-files)). The command
+`pulsechain-validator-analytics-api-keys`, or `npm run api-keys` in a
+clone, runs the store's key manager, `bin/end-user/manage-api-keys.js`,
+whose help and messages name the command that runs it, and
+`bin/unlock-api-keys.sh`, a script in the repo's `bin/` and a copy of
+crypto-price-fetchers', keeps the password for a terminal. A key would be
+kept in `api-keys.json`, in the folder of the user's own files,
+encrypted with the user's password.
 
 ---
 
@@ -271,14 +298,18 @@ settings files and the kinds of value of its settings schemas, which read
 each tool's `config-example.json` with its `config.json` laid over it and
 check them against their JSON Schema, the preload of stand-in settings
 the tests hand a tool an empty `config.json` with, in place of the
-owner's, and `decimalFromRaw`, which writes an amount held in a
+owner's, `settingsFolder`, which gives the folder of the user's own
+files, and `decimalFromRaw`, which writes an amount held in a
 smaller unit as exact decimal text.
 
 The three `package.json` files name the same range of its versions,
-`^2.2.0`: 2.2.0 or any later version 2. A test holds them equal, and holds
-the range to 2.2.0 or later, the first version whose runners of actionlint
-and zizmor try each download three times, each on a connection of its
-own. Each `package-lock.json` keeps the version installed, which `npm ci`
+`^2.3.1`: 2.3.1 or any later version 2. A test holds them equal, and holds
+the range to 2.3.1 or later: 2.3.0 is the first version that keeps a
+project's own files in a folder of the project's, in the home folder
+([The User's Files](#the-users-files)), and 2.3.1 the first that
+installs no ws, which ethers 6, in the versions before, named at 8.21.0,
+a version `npm audit` reports at high severity. Each `package-lock.json`
+keeps the version installed, which `npm ci`
 installs. A change there reaches this repo in a newer version, once each
 lockfile takes it. From the repo's top folder, these set each
 `package.json`'s range to start at the newest version on npm, and install

@@ -6,16 +6,18 @@
  * credentials (if set with the 0x01 or 0x02 prefix). The lookup is in `./execution-address.js`.
  *
  * Installation:
- * 1. Run `npm ci` to install dependencies (commander, for the command line, and crypto-price-fetchers).
- * 2. Node.js 24 or later.
+ * 1. Node.js 24 or later.
+ * 2. `npm install --global pulsechain-validator-analytics`, which gives the command; or, in a clone of
+ *    the repo, `npm ci`, which installs the dependencies (commander, for the command line, and
+ *    crypto-price-fetchers).
  *
  * Usage:
- * - Run via the repo's start file, from its top folder:
- *   node bin/end-user/fetch-execution-address.js --ids=12345,<public-key>,67890
+ * - Run as the command the package gives, from any folder, or via the repo's start file:
+ *   fetch-execution-address --ids=12345,<public-key>,67890
  * - --ids: Comma-separated list of validator IDs (public keys like '0xabc...' or indices like '12345') (required).
  * - --beacon-url: The beacon node's api, in place of the one the settings name: `beacon_url` in the
- *   shipped defaults, `config-example.json` in this folder, with `config.json`, beside it, which git
- *   ignores, laid over them (`./execution-address.js`).
+ *   shipped defaults, `config-example.json` in this folder, with the user's `config.json`, in this
+ *   tool's folder in the folder of the user's own files, laid over them (`./execution-address.js`).
  * - --help: Lists the options and the exit codes.
  *
  * The script will output the execution address for each validator or indicate if it's not set.
@@ -27,6 +29,8 @@
 import { Command, InvalidArgumentError } from "commander";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import { isHttpUrl } from "crypto-price-fetchers/lib/http-url";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+import { ownSettingsFile } from "../lib/own-folder.js";
 import {
   VALIDATOR_IDS_DESCRIPTION,
   validatorIdsParser,
@@ -37,31 +41,40 @@ import {
   readShippedSettings,
 } from "./execution-address.js";
 
-/** What the help says after the options. */
-const HELP_AFTER = `
-The beacon node's api defaults to beacon_url in the settings in
-fetch-execution-address/: the shipped defaults in config-example.json,
-with config.json, which git ignores, laid over them. A lookup that gets
-no answer within request_timeout_ms there gives its error in place of the
-address. When config.json is refused, the help shows the shipped
-default, and any other run stops on its problems. When
-config-example.json is refused, every run stops on its problems, --help
-among them.
+/**
+ * What the help says after the options.
+ *
+ * @param {string} ownFile - The user's config.json (`ownSettingsFile`)
+ * @returns {string} The text
+ */
+function helpAfter(ownFile) {
+  return `
+The beacon node's api defaults to beacon_url in the settings: the shipped
+defaults, config-example.json in the tool's folder, with your config.json
+laid over them, read from
+  ${ownFile}
+That file is in ~/.config, or in the folder XDG_CONFIG_HOME names, so an
+update of the package leaves it as it is. A lookup that gets no answer
+within request_timeout_ms gives its error in place of the address. When
+your config.json is refused, the help shows the shipped default, and any
+other run stops on its problems. When config-example.json is refused,
+every run stops on its problems, --help among them. In a clone of the
+repo, run node bin/end-user/fetch-execution-address.js from its top
+folder in place of fetch-execution-address.
 
 Examples:
   The execution address of one validator, by its index:
-    $ node bin/end-user/fetch-execution-address.js --ids 12345
+    $ fetch-execution-address --ids 12345
   The addresses of two validators, one by index and one by public key,
   from a beacon node on this computer:
-    $ node bin/end-user/fetch-execution-address.js --ids 12345,<public-key> --beacon-url http://localhost:5052
-  The same first lookup, through npm, from the tool's folder:
-    $ npm start -- --ids 12345
+    $ fetch-execution-address --ids 12345,<public-key> --beacon-url http://localhost:5052
 
 Exit codes:
   0  each validator's address was printed, or the error that stopped its
      lookup in its place
   1  a mistake in the arguments or in a settings file, or a run that
      failed`;
+}
 
 /**
  * Checks the beacon node's url, as commander parses it.
@@ -98,7 +111,10 @@ function buildCommand(defaultBeaconUrl) {
       beaconUrl,
       defaultBeaconUrl,
     )
-    .addHelpText("after", HELP_AFTER);
+    .addHelpText(
+      "after",
+      helpAfter(ownSettingsFile("fetch-execution-address", settingsFolder)),
+    );
 }
 
 /**

@@ -4,11 +4,14 @@
  * its top `config-example.json`, which the owner's `config.json` may
  * replace, its key manager, and its copy of `bin/unlock-api-keys.sh`. No
  * test reads the owner's `config.json`: each names, in
- * `PROJECT_CONFIG_FILE_PATH`, a settings file no test writes.
+ * `PROJECT_CONFIG_FILE_PATH`, a settings file no test writes, or hands the
+ * manager, in `XDG_CONFIG_HOME`, a folder of the user's own files of the
+ * test's own.
  * @module test/api-keys.test
  *
  * The manager runs with a key file of its own in a temp folder, removed
- * afterwards, and no `API_KEYS_PASSWORD`.
+ * afterwards, and no `API_KEYS_PASSWORD` but a stand-in's, which unlocks
+ * no key.
  */
 
 import { describe, it } from "node:test";
@@ -71,6 +74,57 @@ describe("the api keys", () => {
         "The project's apiKeys lists no service, so it keeps no api key.\n",
       );
       assert.deepEqual(fs.readdirSync(folder), []);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it("are kept, with the config.json that lists their services, in the folder of the user's own files, pulsechain-validator-analytics in the folder XDG_CONFIG_HOME names, which an update of the installed package leaves as it is", () => {
+    const folder = fs.mkdtempSync(
+      path.join(os.tmpdir(), "pulsechain-validator-analytics-test-own-keys-"),
+    );
+    try {
+      const own = path.join(folder, "pulsechain-validator-analytics");
+      const env = { ...process.env, XDG_CONFIG_HOME: folder };
+      delete env.API_KEYS_FILE_PATH;
+      delete env.PROJECT_CONFIG_FILE_PATH;
+      const manager = path.join(
+        REPO_TOP,
+        "bin",
+        "end-user",
+        "manage-api-keys.js",
+      );
+      const checked = spawnSync(process.execPath, [manager, "check-password"], {
+        env: { ...env, API_KEYS_PASSWORD: "a-stand-in-password" },
+        input: "",
+        encoding: "utf8",
+        timeout: 15000,
+      });
+      assert.equal(checked.status, 0, checked.stderr);
+      assert.equal(
+        checked.stdout,
+        `No api key is saved in ${path.join(own, "api-keys.json")} yet; npm run api-keys saves them with this password.\n`,
+      );
+      fs.mkdirSync(own);
+      fs.writeFileSync(
+        path.join(own, "config.json"),
+        '{ "apiKeys": ["no-such-service"] }',
+      );
+      delete env.API_KEYS_PASSWORD;
+      const listed = spawnSync(process.execPath, [manager], {
+        env,
+        input: "",
+        encoding: "utf8",
+        timeout: 15000,
+      });
+      assert.equal(listed.status, 1);
+      assert.ok(
+        listed.stderr.startsWith(
+          `${path.join(own, "config.json")} → apiKeys[0] must be a service the key store knows`,
+        ),
+        listed.stderr,
+      );
+      assert.deepEqual(fs.readdirSync(own), ["config.json"]);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }

@@ -41,9 +41,9 @@ export function exportedSubpaths(manifest) {
  * each with no request outside the computer: the address withdrawal
  * credentials name, the moment New York's clocks show the first second of
  * 2026, and the beacon api of the payments calculator's shipped settings,
- * which it reads beside its code when the folder the program runs in
- * holds no config.json. It prints how many modules gave names, and the
- * three.
+ * which it reads beside its code when the folder of the user's own files,
+ * in the home folder, holds no config.json. It prints how many modules
+ * gave names, and the three.
  *
  * @param {string} packageName - The package's name, which the program imports its modules by
  * @param {string[]} subpaths - The subpaths of the modules the installed package exports

@@ -2,7 +2,7 @@
  * Tests of the examples of the tools' use from a program, in
  * `docs/run-programmatically.md`, which the README's section Run
  * Programmatically links: its install, which installs the package by its
- * name after an override of ws equal to the repo's own; each use has one
+ * name, with no override, as the repo names none; each use has one
  * block of JavaScript, which imports from the package only the subpaths
  * its `exports` names, and only the names those modules export; and each
  * example runs as pasted and prints what the doc says,
@@ -13,12 +13,11 @@
  * An example runs in a temp folder of its own, whose `node_modules` holds
  * the package, `pulsechain-validator-analytics`, as a link to the repo, so
  * the example imports it by its name, through its `exports`, as a project
- * that installed it from npm's registry does. The address lookup reads the
- * `config.json` beside its code,
- * which the run is handed, naming the stand-in, through
- * crypto-price-fetchers' preload of stand-in settings, with the owner's
- * other settings files empty; the payments calculator reads the
- * `config.json` of the folder the example runs in, which the test writes.
+ * that installed it from npm's registry does. The address lookup and the
+ * payments calculator read the user's `config.json` of each in the folder
+ * of the user's own files, which `XDG_CONFIG_HOME` names, so the test
+ * writes each, naming the stand-in, into a folder of the example's own
+ * there (`ownSettingsIn`), and no file of the owner's is read.
  * The stand-in's genesis is midnight UTC on 31 December 2025.
  */
 
@@ -28,9 +27,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
-import { standInSettings } from "crypto-price-fetchers/lib/stand-in-settings";
 import { NOT_SET } from "../fetch-execution-address/execution-address.js";
-import { repoTop, run } from "./helpers/command-line-run.js";
+import { ownSettingsIn, repoTop, run } from "./helpers/command-line-run.js";
 import {
   DAY_COUNTED,
   OTHER,
@@ -146,10 +144,12 @@ function namedImports(code) {
 
 /**
  * Runs an example as pasted, in a temp folder whose `node_modules` holds
- * the package as a link to the repo, with the settings given.
+ * the package as a link to the repo, with the settings given, each the
+ * user's config.json of its tool in a folder of the user's own files of
+ * the example's own.
  *
  * @param {string} heading - The use's heading
- * @param {{payments: (Object|undefined), lookup: (Object|undefined)}} settings - The payments calculator's config.json in the folder, and the address lookup's beside its code
+ * @param {{payments: (Object|undefined), lookup: (Object|undefined)}} settings - The payments calculator's config.json, and the address lookup's
  * @returns {Promise<{code: number, stdout: string, stderr: string}>} How it ended
  */
 async function runExample(heading, { payments, lookup }) {
@@ -158,19 +158,17 @@ async function runExample(heading, { payments, lookup }) {
   fs.mkdirSync(path.join(folder, "node_modules"));
   fs.symlinkSync(repoTop(), path.join(folder, "node_modules", PACKAGE), "dir");
   fs.writeFileSync(path.join(folder, "example.mjs"), exampleCode(heading));
+  const own = {};
   if (payments !== undefined)
-    fs.writeFileSync(
-      path.join(folder, "config.json"),
-      JSON.stringify(payments),
-    );
-  return run(path.join(folder, "example.mjs"), [], folder, {
-    ...standInSettings({
-      [path.join(repoTop(), "fetch-execution-address", "config.json")]:
-        JSON.stringify(lookup ?? {}),
-      [path.join(repoTop(), "get-validator-payments", "config.json")]: "{}",
-      [path.join(repoTop(), "config.json")]: "{}",
-    }),
-  });
+    own["get-validator-payments"] = JSON.stringify(payments);
+  if (lookup !== undefined)
+    own["fetch-execution-address"] = JSON.stringify(lookup);
+  return run(
+    path.join(folder, "example.mjs"),
+    [],
+    folder,
+    ownSettingsIn(path.join(folder, "config-home"), own),
+  );
 }
 
 /**
@@ -204,15 +202,13 @@ function paying(pls) {
 }
 
 describe("docs/run-programmatically.md", () => {
-  it("Install: makes the folder's package.json, overrides the ws that ethers names with the range the repo's own package.json overrides it with, so npm reports no advisory of the ws the repo moved past, then installs the package by its name", () => {
-    const { overrides } = JSON.parse(
+  it("Install: makes the folder's package.json, then installs the package by its name, with no override, as the repo's own package.json names none, which npm would apply to no project that installs the package", () => {
+    const named = JSON.parse(
       fs.readFileSync(path.join(repoTop(), "package.json"), "utf8"),
     );
-    assert.deepEqual(Object.keys(overrides), ["ethers"]);
-    assert.deepEqual(Object.keys(overrides.ethers), ["ws"]);
+    assert.equal(named.overrides, undefined);
     assert.deepEqual(installCommands(), [
       "npm init -y",
-      `npm pkg set "overrides.ethers.ws=${overrides.ethers.ws}"`,
       `npm install ${PACKAGE}`,
     ]);
   });
@@ -272,7 +268,7 @@ describe("docs/run-programmatically.md", () => {
     }
   });
 
-  it("Payments Over a Period: prints the totals of 1 January 2026 in UTC, from its first second to its last, with the settings of the config.json in the folder it runs in", async () => {
+  it("Payments Over a Period: prints the totals of 1 January 2026 in UTC, from its first second to its last, with the settings of the user's config.json", async () => {
     // Hour-long slots: 1 January 2026 is slots 24 to 47, and slot 48 is the next day
     const standIn = await startStandInPulseChain(
       paymentsChain({

@@ -158,7 +158,7 @@ describe("the lookup's settings", () => {
     });
   });
 
-  it("refuse shipped defaults that leave a setting out, and a config.json with a key no setting has or a value of the wrong kind, listing every problem", () => {
+  it("refuse shipped defaults that leave a setting out, and a config.json with a key no setting has or a value of the wrong kind, listing every problem, each naming the file", () => {
     assert.throws(
       () => readShippedSettings(write("config-example.json", "{}")),
       {
@@ -174,8 +174,8 @@ describe("the lookup's settings", () => {
     );
     assert.throws(() => readSettings(SHIPPED, wrong), {
       message: [
-        "fetch-execution-address/config.json → beaconUrl is not a setting this tool reads",
-        'fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"',
+        `${wrong} → beaconUrl is not a setting this tool reads`,
+        `${wrong} → beacon_url must be an http or https url; it is "localhost:5052"`,
       ].join("\n"),
     });
   });

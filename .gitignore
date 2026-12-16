@@ -3,10 +3,9 @@
 api-keys.json
 api-keys.json.tmp
 
-# The owner's settings, which no commit holds, each laid over its shipped
-# defaults, the config-example.json beside it, which git keeps: the
-# project's, whose apiKeys the key store reads, the address lookup's and
-# the payments calculator's
+# Settings files of a user's, which no commit holds: the tools read the
+# user's own from the folder of the user's own files, in the home folder,
+# and none from here, beside the config-example.json that git keeps
 /config.json
 /fetch-execution-address/config.json
 /get-validator-payments/config.json
