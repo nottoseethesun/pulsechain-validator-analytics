@@ -276,7 +276,6 @@ describe("the package on npm", () => {
         "get-validator-payments/index.js",
         "lib/own-folder.js",
         "lib/validator-ids.js",
-        "tools/migration/files-left-in-clone.js",
       ],
     );
   });

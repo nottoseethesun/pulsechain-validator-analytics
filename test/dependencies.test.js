@@ -37,14 +37,15 @@ function readJson(folder, name) {
 }
 
 /**
- * The first version of crypto-price-fetchers the repo takes: 2.3.0 is the
- * first that keeps a project's own files in a folder of the project's, in
- * the home folder, and 2.3.1 the first that installs no ws.
+ * The first version of crypto-price-fetchers the repo takes: 2.4.0 is the
+ * first that gives the code for the files of a user's that a clone kept
+ * (`crypto-price-fetchers/util/migration/files-left-in-clone`), which the
+ * repo's programs import.
  */
-const FIRST_VERSION = "2.3.1";
+const FIRST_VERSION = "2.4.0";
 
 describe("crypto-price-fetchers", () => {
-  it("is installed from npm by the same caret range of its versions at the top and by each tool's package, from 2.3.1, the first version that keeps a project's own files in the home folder and installs no ws, each lockfile installing a version the range takes", () => {
+  it("is installed from npm by the same caret range of its versions at the top and by each tool's package, from 2.4.0, the first version that gives the code for the files of a user's that a clone kept, each lockfile installing a version the range takes", () => {
     const range = readJson(".", "package.json").dependencies[
       "crypto-price-fetchers"
     ];

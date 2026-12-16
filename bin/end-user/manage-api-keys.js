@@ -21,16 +21,16 @@
  * installed package leaves as it is. Its help and messages name the
  * package's command where the package is installed, and `npm run
  * api-keys` in a clone. While a clone holds the key store's files in its
- * top folder, where no program reads them now, every run stops, with exit
- * code 1, and names the program that moves them
- * (`../../tools/migration/files-left-in-clone.js`).
+ * top folder, where no program reads them now, every run but a help's
+ * stops, with exit code 1, and names the program that moves them
+ * (`leftInCloneStop`, `crypto-price-fetchers/util/migration/files-left-in-clone`).
  */
 
 import { fileURLToPath } from "node:url";
 import { runKeyManager } from "crypto-price-fetchers/api-key-store";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
-import { leftInCloneProblem } from "../../tools/migration/files-left-in-clone.js";
+import { leftInCloneStop } from "crypto-price-fetchers/util/migration/files-left-in-clone";
 import { ownFolder } from "../../lib/own-folder.js";
 
 /** The clone's top folder, or the installed package's, two above this one. */
@@ -42,7 +42,7 @@ const LEFT_IN_CLONE = Object.freeze(["config.json", "api-keys.json"]);
 endQuietlyWhenOutputCloses();
 
 const own = ownFolder(settingsFolder);
-const left = leftInCloneProblem(PROJECT_TOP, LEFT_IN_CLONE, own);
+const left = leftInCloneStop(process.argv, PROJECT_TOP, LEFT_IN_CLONE, own);
 if (left === null) {
   process.exitCode = await runKeyManager(process.argv, {
     projectTop: PROJECT_TOP,
