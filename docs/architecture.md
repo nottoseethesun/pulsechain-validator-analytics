@@ -142,8 +142,7 @@ the period (step 2), several at once:
    begun on the chain, and stops the run; one that ends after it is not
    over, and counts only the blocks finalized in the newest block's
    state, which the run says before it scans, again above the totals,
-   and in the JSON it prints last, with `periodOver` false and the last
-   slot counted
+   and in the JSON it prints last, with `periodOver` false
    ([get-validator-payments.js](../README.md#get-validator-paymentsjs-1)).
 3. It looks up each validator, by public key or index, at the finalized
    state, with its withdrawable epoch, the epoch from which its full exit

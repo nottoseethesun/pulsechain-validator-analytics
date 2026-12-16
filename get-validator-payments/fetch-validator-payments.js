@@ -95,9 +95,9 @@
  *   in a time zone (`./local-time.js`).
  *
  * - The function logs summaries to console and returns an object with periodOver, false when the period
- *   is not over, blocksCounted, the first and last slots whose blocks it counted, each with its time, as
- *   ISO 8601 writes a moment in UTC, such as "2026-01-01T00:00:00Z", or null when it counted none, and
- *   consensus and execution totals by address, each PLS as exact decimal text, such as "0.123456789": amounts are added up as BigInt, in
+ *   is not over, blocksCounted, the first and last slots of the range whose blocks it counted, either of
+ *   which may hold no block, each with its time, as ISO 8601 writes a moment in UTC, such as
+ *   "2026-01-01T00:00:00Z", or null when it counted none, and consensus and execution totals by address, each PLS as exact decimal text, such as "0.123456789": amounts are added up as BigInt, in
  *   gwei for withdrawals and in wei for fees, since a full exit's amount in gwei is above 2^53, the
  *   largest whole number a JavaScript number holds exactly.
  *
@@ -474,8 +474,8 @@ function slotTimeText(genesis, slot, slotSeconds) {
 
 /**
  * The blocks a run counted, as its result gives them: the first and last
- * slots whose blocks it counted, each with its time, as ISO 8601 writes a
- * moment in UTC.
+ * slots of the range whose blocks it counted, either of which may hold no
+ * block, each with its time, as ISO 8601 writes a moment in UTC.
  *
  * @param {number} genesis - The genesis time, in unix seconds
  * @param {number} slotSeconds - The length of a slot, slot_interval_seconds
@@ -816,8 +816,9 @@ function plsTexts(totals, decimals) {
  * @param {Object} [config=readConfig()] - The settings, every one of them, as readConfig gives them
  * @returns {Promise<{periodOver: boolean, blocksCounted: ?{firstSlot: number, lastSlot: number, firstSlotTime: string, lastSlotTime: string}, consensus: Object.<string, string>, execution: Object.<string, string>}>}
  *          Whether the period is over: false when it ends after the chain's newest block, so that only the
- *          blocks finalized so far are counted; the first and last slots whose blocks were counted, each with
- *          its time, as ISO 8601 writes a moment in UTC, such as "2026-01-01T00:00:00Z", or null when none was;
+ *          blocks finalized so far are counted; the first and last slots of the range whose blocks were
+ *          counted, either of which may hold no block, each with its time, as ISO 8601 writes a moment in UTC,
+ *          such as "2026-01-01T00:00:00Z", or null when none was;
  *          and the consensus and execution totals by address, in PLS, as exact decimal text.
  * @throws {Error} When the first or last second is no whole number of seconds, before anything is asked; when no
  *         slot lies in the period, once the genesis time is read; when the period has not begun on the chain, once

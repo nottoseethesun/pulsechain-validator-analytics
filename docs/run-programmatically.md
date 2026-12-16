@@ -85,7 +85,7 @@ each
 gives the count for a day and for a year), prints its progress as it
 scans and then its totals, and returns the object the command line
 prints last, as JSON: `periodOver`, false for a period not yet over;
-`blocksCounted`, the first and last slots whose blocks it counted, with
+`blocksCounted`, the first and last slots of the range it counted, with
 their times in UTC, or null; and the totals by address, `consensus` and
 `execution`, in PLS, as exact decimal text
 ([get-validator-payments.js](../README.md#get-validator-paymentsjs-1)

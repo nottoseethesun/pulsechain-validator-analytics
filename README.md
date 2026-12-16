@@ -124,12 +124,22 @@ Validator Execution Addresses:
 - ID <validator>: <execution address>
 ```
 
-The payments calculator logs its progress, then prints its totals, in
-PLS, each as exact decimal text, by address in EIP-55's mixed case, as
-JSON, last:
+The payments calculator logs its progress, then prints what it counted,
+as JSON, last: whether the period is over, the range of slots counted,
+and the totals, in PLS, each as exact decimal text, by address in
+EIP-55's mixed case
+([get-validator-payments.js](#get-validator-paymentsjs-1) says what each
+holds):
 
 ```text
 {
+  "periodOver": true,
+  "blocksCounted": {
+    "firstSlot": <the range's first slot>,
+    "lastSlot": <its last slot>,
+    "firstSlotTime": "<the first slot's time in UTC>",
+    "lastSlotTime": "<the last slot's time in UTC>"
+  },
   "consensus": {
     "<withdrawal address>": "<PLS withdrawn, less the stake a full exit returns>"
   },
@@ -326,12 +336,13 @@ JSON:
 
 - `periodOver`: `false` for a period not yet over, whose totals count
   only the blocks finalized so far, and `true` once it is over.
-- `blocksCounted`: the first and last slots whose blocks it counted,
-  `firstSlot` and `lastSlot`, each with the time it started in UTC,
+- `blocksCounted`: the range of slots whose blocks it counted, from
+  `firstSlot` through `lastSlot`, each with the time it started in UTC,
   `firstSlotTime` and `lastSlotTime`; or `null` when no block was
-  finalized in the period. For 2026 in UTC, the first is slot 8343937,
-  at `"2025-12-31T23:48:45Z"`, since the blocks of the last 11 minutes
-  and 20 seconds of 2025 were finalized in 2026.
+  finalized in the period. Either may be a slot with no block. For 2026
+  in UTC, the first is slot 8343937, at `"2025-12-31T23:48:45Z"`, since
+  the blocks of 2025's last 68 slots, from that one on, were finalized in
+  2026.
 - `consensus`: the withdrawals, less the stake a full exit returns, by
   withdrawal address, in PLS, as exact decimal text, such as
   `"2377.373560479"`.
@@ -347,7 +358,8 @@ over, in `get-validator-payments/`, with your own validators, by index
 or public key, separated by commas, in place of `12345,12346`.
 
 The tax year 2026, where it is the calendar year, in your computer's time
-zone, from the repo's top folder:
+zone unless `timezone` in your `config.json` names another, from the
+repo's top folder:
 
 ```bash
 cd get-validator-payments

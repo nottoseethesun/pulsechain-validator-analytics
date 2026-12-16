@@ -20,6 +20,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { getValidatorPayments } from "../get-validator-payments/fetch-validator-payments.js";
 import {
+  DAY_COUNTED,
   FIRST_SECOND,
   LAST_SECOND,
   OTHER,
@@ -251,6 +252,20 @@ describe("getValidatorPayments, its period", () => {
     assert.deepEqual(nextDay.result.consensus, {
       [WITHDRAWAL_ADDRESS_EIP55]: "8",
     });
+  });
+
+  it("gives, in its result, the range of slots it counted, from the first to the last, even when either slot holds no block", async (t) => {
+    // No block in slots 24 and 47, the range's ends, which the stand-in
+    // answers 404 for; the payment of slot 46 is the last counted
+    t.mock.method(console, "log", () => {});
+    const { result, asked } = await paymentsFrom(
+      paymentsChain({
+        blocks: { 24: undefined, 46: withdrawalTo(OURS, 1), 47: undefined },
+      }),
+    );
+    assert.deepEqual(result.blocksCounted, DAY_COUNTED);
+    assert.deepEqual(result.consensus, { [WITHDRAWAL_ADDRESS_EIP55]: "1" });
+    assert.deepEqual(slotsAsked(asked), range(24, 47));
   });
 
   it("counts a period not yet over only to the blocks finalized so far, asking for no slot after them, and says so before the scan, just above the totals and in its result, with the last slot counted and its time", async (t) => {

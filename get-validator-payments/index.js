@@ -62,17 +62,17 @@ in a period's last minutes, and finalized after it, counts in the next. A
 period not yet over is counted only to the blocks finalized so far, and
 the run says so; one that has not begun on the chain is refused. The JSON
 printed last gives periodOver, false for a period not yet over;
-blocksCounted, the first and last slots whose blocks were counted, with
-their times in UTC, or null when none was; and the totals, in PLS, as
-exact decimal text. The settings are the shipped defaults,
-config-example.json in get-validator-payments/, with config.json, in the
-folder it runs in, laid over them, so the examples run in
-get-validator-payments/, where your own config.json, if you keep one,
-lies beside the shipped config-example.json. See the file header of
-fetch-validator-payments.js for details.
+blocksCounted, the first and last slots of the range whose blocks were
+counted, either of which may hold no block, with their times in UTC, or
+null when none was; and the totals, in PLS, as exact decimal text. The
+settings are the shipped defaults, config-example.json in
+get-validator-payments/, with config.json, in the folder it runs in, laid
+over them, so the examples run in get-validator-payments/, where your own
+config.json, if you keep one, lies beside the shipped config-example.json.
+See the file header of fetch-validator-payments.js for details.
 
 Examples:
-  What two validators were paid in the tax year 2026, where it is the calendar year, by address, in this computer's time zone:
+  What two validators were paid in the tax year 2026, where it is the calendar year, by address, in this computer's time zone, as the settings ship:
     $ node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
   The same year in New York's time, wherever the computer is:
     $ node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59" --tz America/New_York
