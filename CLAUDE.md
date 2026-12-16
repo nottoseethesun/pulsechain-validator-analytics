@@ -113,10 +113,12 @@ tracked files (`test/repo-checks.test.js`).
 
 `docs/architecture.md` says how the tools work, `docs/engineering.md`
 covers the files, the gates, the tests and CI (the gates, run by GitHub
-Actions on each pull request and each push to `main`), and
+Actions on each pull request and each push to `main`),
 `docs/project-commands.md` lists every command, those npm runs and those
-run with `node` or `source`, as LP Ranger's `docs/` does. A change keeps
-them true.
+run with `node` or `source`, as LP Ranger's `docs/` does,
+`docs/publish-to-npm.md` says what the package on npm holds and how a
+version reaches npm, and `docs/run-programmatically.md` shows the
+package's use from a program. A change keeps them true.
 
 Every doc passes the owner's documentation audit: it tells no story of an
 old bug, leads every topic and sub-topic with the context it needs,
@@ -234,16 +236,48 @@ CI runs the gate on each, as two checks named for their roles, never for
 their versions: `check-latest-nodejs-lts` and
 `check-oldest-nodejs-supported`, in `ci.yml`. Moving to newer versions
 changes the two `node-version` values there, `NODE_VERSION` in
-`security-audit.yml`, `engines` and the docs, but never a check's or a
-file's name, so `main`'s required checks stay as they are.
+`security-audit.yml` and `publish.yml`, `engines` and the docs, but never
+a check's or a file's name, so `main`'s required checks stay as they are.
+
+## The Package on npm
+
+The repo is published on npm as `pulsechain-validator-analytics`: its
+modules alone, the address lookup's, the payments calculator's and the
+reading of a date and time in a time zone, which a program imports by
+the subpaths `exports` names, and no command; the tools run from a clone
+(the owner's decision of 2026-12-15). `docs/publish-to-npm.md` holds the
+facts; the rules:
+
+- `files` names the files the package ships one by one, and a folder
+  only where git keeps every file in it, since the `.gitignore` does not
+  narrow `files`, so no file of the owner's ships;
+  `test/npm-package.test.js` holds the package to it.
+- The code the package ships imports only what the top `dependencies`
+  names.
+- `package.json` has no `preinstall`, `install`, `postinstall`,
+  `prepare`, `prepack` or `postpack` script; `prelint` installs husky's
+  hook.
+- A version reaches npm only by
+  [A Release](docs/publish-to-npm.md#a-release): `publish.yml` stages it
+  for a release whose tag is the version, and the owner approves it with
+  his second factor. The first, 1.0.0, he stages from his own computer
+  ([The Setup on npm](docs/publish-to-npm.md#the-setup-on-npm)).
+- The system test of the package, `test/system/lxd-package.test.js`,
+  asks services outside the computer and takes many minutes, so it runs
+  only when the owner asks for it, with `npm run test:lxd`, and never in
+  the gate (the owner's rule of 2026-12-15). It runs in LXD's lightweight
+  system containers, never its virtual machines, and checks so after each
+  launch (the owner's rule of 2026-12-16).
 
 ## Tests
 
 The tests are in `test/`, on Node's own test runner, and ask nothing outside
 the computer: the tools run against a stand-in beacon node, the consensus
 layer's api, and rpc endpoint, the execution layer's json-rpc api, served
-locally (`test/helpers/stand-in-pulsechain.js`). `docs/engineering.md` lists
-them.
+locally (`test/helpers/stand-in-pulsechain.js`); the one test that asks
+services outside it, the system test of the package in `test/system/`,
+runs only when asked ([The Package on npm](#the-package-on-npm)).
+`docs/engineering.md` lists them.
 
 ```bash
 npm ci

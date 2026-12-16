@@ -6,7 +6,7 @@ validators were paid over a period of time, on the consensus and execution
 layers, by address. Each answer comes from a command-line tool that runs
 on Node, the program that runs JavaScript outside a browser.
 
-Two companion references sit alongside this one:
+Three companion references sit alongside this one:
 
 - [`docs/engineering.md`](engineering.md): the files on disk, the gates,
   the tests and CI, the checks GitHub, the website that hosts the repo,
@@ -14,6 +14,9 @@ Two companion references sit alongside this one:
 - [`docs/project-commands.md`](project-commands.md): every command,
   those the repo's `package.json` files give npm, Node's package manager,
   to run and those run with `node` or `source`, with its flags.
+- [`docs/publish-to-npm.md`](publish-to-npm.md): the package the repo
+  publishes on npm, the steps of a release, and the package's system
+  test.
 
 ---
 
@@ -43,6 +46,14 @@ uses and its exit codes, beside a module that does its work, which the
 tests run directly. `lib/validator-ids.js` is the check of the validators
 both command lines take: each a public key, 0x and 96 hex digits, or an
 index.
+
+The modules that do the tools' work, with the one that reads a date and
+time in a time zone, `get-validator-payments/local-time.js`, are also a
+package on npm, `pulsechain-validator-analytics`, which a program of your
+own installs with no clone of the repo:
+[`run-programmatically.md`](run-programmatically.md) shows its use, and
+[`publish-to-npm.md`](publish-to-npm.md) what it holds and how a version
+reaches npm. The command lines run from a clone.
 
 ---
 

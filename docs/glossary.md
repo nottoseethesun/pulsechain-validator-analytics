@@ -33,7 +33,19 @@ CI.
   which npm 12 runs only when `allowScripts` names it
   ([npm 12](engineering.md#npm-12)). **npm audit**: npm's check of the
   installed packages against the known vulnerabilities the **npm
-  registry**, the service npm installs packages from, lists.
+  registry**, the service npm installs packages from, lists, each an
+  **advisory**, named by its id in GitHub's database of them, such as
+  GHSA-37g9-w4hg-h9qr.
+- **Publishing to npm**: putting a version of a package on the npm
+  registry, for others to install. **Staged publishing** puts the
+  version there unseen until a maintainer of the package approves it
+  with a second factor ([Terms](#terms)). **Trusted publishing** lets a
+  GitHub Actions workflow publish or stage a version with a short-lived
+  token GitHub gives the run, in place of a token stored with the repo:
+  npm takes it because the package's settings on npm trust that
+  workflow. **Provenance** is npm's signed, public record of the
+  repository, the workflow and the commit a version was built from.
+  [`publish-to-npm.md`](publish-to-npm.md) gives this repo's steps.
 - **git**: an outside party's version-control program. A commit records a
   change, a branch is a line of commits, and a push sends commits to
   GitHub. A hook is a point at which git runs a script, such as before a
@@ -45,6 +57,10 @@ CI.
   **GitHub Pages** serves the files a repo's workflow uploads as a
   website, the repo's site: here, the page that plays the Sindarin of the
   README's caption ([The Listening Page](engineering.md#the-listening-page)).
+  A **release** is GitHub's page for a tag, a name git gives a commit,
+  with its notes, and publishing one can start a workflow. An
+  **environment** is a name a workflow's job runs in, which a service
+  such as npm can require of a job before it trusts it.
 - **A shell**: the program that reads the commands typed in a terminal.
   **bash** is the one most Linux computers come with; **zsh** is macOS's
   default, which other computers may lack. An **environment variable** is
@@ -56,6 +72,15 @@ CI.
   high. Each is published as one archive for each system, and the lint
   runs its official release, never a package that wraps it
   ([Lint](engineering.md#lint)).
+- **LXD**: the manager of system containers and virtual machines on
+  Linux made by Canonical, the company that publishes Ubuntu, a
+  distribution of Linux. A system container runs a whole Linux, launched
+  from an image such as Ubuntu's, apart from the computer that runs it
+  but on its kernel; a virtual machine boots a kernel of its own. `lxc`
+  is LXD's command line, and `lxd init` sets LXD up. The system test of the package runs in its containers
+  ([The System Test of the Package](publish-to-npm.md#the-system-test-of-the-package)).
+- **nvm**: the Node version manager, which installs versions of Node
+  side by side and keeps the archives it downloads.
 
 ## Packages the Code Uses
 
@@ -70,6 +95,10 @@ of the others an outside party's.
   JavaScript is declared with it, so the options its help lists come from
   the declaration the program parses.
 - **Ajv**: checks JSON against a JSON Schema ([Terms](#terms)).
+- **ethers**: a library for Ethereum and the chains built from its code,
+  such as PulseChain; crypto-price-fetchers writes an address's EIP-55
+  form with it. It installs **ws**, the package that opens WebSocket
+  connections ([Terms](#terms)) in Node.
 - **ESLint**: checks JavaScript against rules. **Prettier**: formats
   code. **markdownlint**: checks the form of Markdown files. **knip**:
   finds files nothing uses. **secretlint**: looks for keys and credentials
@@ -154,6 +183,16 @@ of the others an outside party's.
   request as one too many, and 500 or above when the service failed.
 - **SHA-256**: a function that gives a fingerprint of a file's contents,
   64 hexadecimal digits long, which any change to the file changes.
+- **Second factor**, of two-factor authentication (2FA): a proof, besides
+  the password, that a service asks for at a login or before an action
+  it guards, such as npm's approval of a staged version: a code from an
+  app, or a touch of a security key.
+- **Semantic versioning**: numbering a package's versions with three
+  numbers, such as 1.0.0, of which the first rises for a change that
+  breaks what uses the package, the second for something new, and the
+  third for a fix.
+- **WebSocket**: a connection over the web that a program holds open,
+  through which it and a service send each other messages at any time.
 - **LP Ranger**: the owner's bot that manages his liquidity positions on
   **9mm**, a decentralized exchange on PulseChain; its rules are the
   coding standards of his projects.

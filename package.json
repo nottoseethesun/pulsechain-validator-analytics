@@ -1,13 +1,39 @@
 {
   "name": "pulsechain-validator-analytics",
   "version": "1.0.0",
-  "description": "Tools for PulseChain validators: the address a validator's withdrawal credentials name, and the PLS paid to validators over a period of time",
+  "description": "Modules for PulseChain validators: the execution address a validator's withdrawal credentials name, and the PLS paid to validators over a period of time in a time zone, each block counted in the period in which it was finalized.",
+  "keywords": [
+    "pulsechain",
+    "validator",
+    "staking",
+    "beacon-chain",
+    "withdrawals",
+    "execution-address",
+    "rewards",
+    "tax"
+  ],
   "type": "module",
-  "private": true,
+  "exports": {
+    "./fetch-execution-address/execution-address": "./fetch-execution-address/execution-address.js",
+    "./get-validator-payments/fetch-validator-payments": "./get-validator-payments/fetch-validator-payments.js",
+    "./get-validator-payments/local-time": "./get-validator-payments/local-time.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "fetch-execution-address/config-example.json",
+    "fetch-execution-address/execution-address.js",
+    "get-validator-payments/config-example.json",
+    "get-validator-payments/fetch-validator-payments.js",
+    "get-validator-payments/local-time.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nottoseethesun/pulsechain-validator-analytics.git"
+  },
   "scripts": {
     "api-keys": "node bin/end-user/manage-api-keys.js",
     "build-pages-site": "node bin/build-pages-site.js",
-    "prepare": "husky",
+    "prelint": "husky",
     "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && run-actionlint .github/workflows/*.yml && run-zizmor --min-severity high . && npm run knip:files",
     "lint:fix": "eslint . --fix && markdownlint-cli2 --fix && npm run format",
     "format": "prettier --write \"**/*.{js,json,yml,yaml}\"",
@@ -15,6 +41,7 @@
     "knip:files": "knip --include files",
     "test": "node --test --test-timeout=60000 \"test/*.test.js\"",
     "test:coverage": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-lines=80 \"test/*.test.js\"",
+    "test:lxd": "node --test --test-timeout=60000 test/system/lxd-package.test.js",
     "audit:deps": "npm audit --audit-level=high --omit=dev && npm audit --audit-level=high --omit=dev --prefix fetch-execution-address && npm audit --audit-level=high --omit=dev --prefix get-validator-payments && npm run audit:actionlint && npm run audit:zizmor",
     "audit:actionlint": "run-actionlint --check",
     "audit:zizmor": "run-zizmor --check",

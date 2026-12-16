@@ -74,7 +74,7 @@ describe("readConfig", () => {
     );
   });
 
-  it("refuses a config.json with a key no setting has, or a value of the wrong kind, listing every problem", () => {
+  it("refuses a config.json with a key no setting has, or a value of the wrong kind, listing every problem, each naming the file it read, here one a program named in config.json's place", () => {
     const file = path.join(folder, "wrong.json");
     const settings = {
       ...paymentsConfig({
@@ -88,9 +88,9 @@ describe("readConfig", () => {
     fs.writeFileSync(file, JSON.stringify(settings));
     assert.throws(() => readConfig(file), {
       message: [
-        "config.json → rpcUrl is not a setting this tool reads",
-        "config.json → retry_delay_ms must be a whole number of milliseconds from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep; it is -1",
-        "config.json → request_timeout_ms must be a whole number of milliseconds from 1 to 2147483647, the longest Node's timers keep; it is 2.5",
+        `${file} → rpcUrl is not a setting this tool reads`,
+        `${file} → retry_delay_ms must be a whole number of milliseconds from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep; it is -1`,
+        `${file} → request_timeout_ms must be a whole number of milliseconds from 1 to 2147483647, the longest Node's timers keep; it is 2.5`,
       ].join("\n"),
     });
   });
@@ -128,7 +128,7 @@ describe("readConfig", () => {
     for (const zone of ["EST", "+05:00", "Mars/Olympus_Mons", "", 5]) {
       fs.writeFileSync(file, JSON.stringify({ timezone: zone }));
       assert.throws(() => readConfig(file), {
-        message: `config.json → timezone must be a time zone named in full, such as America/New_York, or UTC, or null for this computer's time zone; it is ${JSON.stringify(zone)}`,
+        message: `${file} → timezone must be a time zone named in full, such as America/New_York, or UTC, or null for this computer's time zone; it is ${JSON.stringify(zone)}`,
       });
     }
   });
