@@ -11,14 +11,14 @@
 
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execFile, spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import {
+  DAY_COUNTED,
   END,
   OTHER,
   OURS,
@@ -29,12 +29,8 @@ import {
   WITHDRAWAL_ADDRESS_EIP55,
 } from "./helpers/payments-chain.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
-import {
-  STAND_IN_SETTINGS_PRELOAD,
-  standInSettings,
-} from "crypto-price-fetchers/lib/stand-in-settings";
-
-const execFileAsync = promisify(execFile);
+import { noOwnSettings, run } from "./helpers/command-line-run.js";
+import { STAND_IN_SETTINGS_PRELOAD } from "crypto-price-fetchers/lib/stand-in-settings";
 
 /** The two command lines: their start files in bin/end-user/. */
 const EXECUTION_ADDRESS = fileURLToPath(
@@ -48,19 +44,11 @@ const PAYMENTS = fileURLToPath(
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /**
- * The owner's settings files a run of a tool from the repo could read,
- * each handed to it empty through crypto-price-fetchers' preload of
- * stand-in settings: the address lookup's `config.json`, beside its files,
- * and the top `config.json`, which the payments calculator reads when it
- * runs in the repo's top folder. A run in a temp folder of the test's own
- * reads the `config.json` the test writes there.
+ * The environment that hands a run the owner's settings files empty
+ * (`helpers/command-line-run.js`), for the runs that start a tool their
+ * own way.
  */
-const NO_OWN_SETTINGS = Object.freeze(
-  standInSettings({
-    [path.join(REPO_TOP, "fetch-execution-address", "config.json")]: "{}",
-    [path.join(REPO_TOP, "config.json")]: "{}",
-  }),
-);
+const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
 
 /**
  * Runs a tool's start file with `--help` as a checkout runs it after
@@ -170,28 +158,6 @@ function runLookupCopy(files, args) {
   } finally {
     for (const link of links) if (fs.existsSync(link)) fs.unlinkSync(link);
     fs.rmSync(top, { recursive: true, force: true });
-  }
-}
-
-/**
- * Runs a command line, which reads the owner's settings files empty
- * (`NO_OWN_SETTINGS`).
- *
- * @param {string} script - The command line
- * @param {string[]} args - Its arguments
- * @param {string} [cwd] - The folder it runs in
- * @returns {Promise<{code: number, stdout: string, stderr: string}>} How it ended
- */
-async function run(script, args, cwd) {
-  try {
-    const { stdout, stderr } = await execFileAsync(
-      process.execPath,
-      ["--import", STAND_IN_SETTINGS_PRELOAD, script, ...args],
-      { cwd, env: { ...process.env, ...NO_OWN_SETTINGS }, timeout: 30000 },
-    );
-    return { code: 0, stdout, stderr };
-  } catch (error) {
-    return { code: error.code, stdout: error.stdout, stderr: error.stderr };
   }
 }
 
@@ -353,26 +319,45 @@ describe("bin/end-user/get-validator-payments.js", () => {
     fs.rmSync(folder, { recursive: true, force: true });
   });
 
-  it("answers --help on stdout, with exit code 0", async () => {
-    const ended = await run(PAYMENTS, ["--help"]);
+  it("answers --help on stdout, with exit code 0, naming this computer's time zone as the one --start and --end are read in when --tz and timezone name none", async () => {
+    const ended = await run(PAYMENTS, ["--help"], undefined, {
+      TZ: "Asia/Tokyo",
+    });
     assert.equal(ended.code, 0);
     assert.match(ended.stdout, /^Usage: get-validator-payments \[options\]/);
     assert.match(
       ended.stdout,
-      /The start date is counted; the end date is not, so --start must come\nbefore --end\./,
+      /The period counted runs from --start to --end, both counted, to the\nsecond/,
+    );
+    assert.ok(
+      ended.stdout
+        .replace(/\s+/g, " ")
+        .includes(
+          "when not given, timezone in the settings, or, when that is null, this computer's, now Asia/Tokyo",
+        ),
+      ended.stdout,
     );
   });
 
-  it("prints the totals as JSON, last, reading config.json from the folder it runs in", async () => {
+  it("prints the totals as JSON, last, with whether the period is over and the blocks counted, reading config.json from the folder it runs in", async () => {
     const ended = await run(
       PAYMENTS,
-      [`--ids=${OURS.index}`, `--start=${START}`, `--end=${END}`],
+      [`--ids=${OURS.index}`, `--start=${START}`, `--end=${END}`, "--tz=UTC"],
       folder,
     );
     assert.equal(ended.code, 0, ended.stderr);
     assert.ok(
       ended.stdout.endsWith(
-        `${JSON.stringify({ consensus: {}, execution: {} }, null, 2)}\n`,
+        `${JSON.stringify(
+          {
+            periodOver: true,
+            blocksCounted: DAY_COUNTED,
+            consensus: {},
+            execution: {},
+          },
+          null,
+          2,
+        )}\n`,
       ),
     );
   });
@@ -380,7 +365,7 @@ describe("bin/end-user/get-validator-payments.js", () => {
   it("ends with exit code 1, saying why, when the run fails", async () => {
     const ended = await run(
       PAYMENTS,
-      ["--ids=12345", `--start=${START}`, `--end=${END}`],
+      ["--ids=12345", `--start=${START}`, `--end=${END}`, "--tz=UTC"],
       folder,
     );
     assert.equal(ended.code, 1);
@@ -388,29 +373,6 @@ describe("bin/end-user/get-validator-payments.js", () => {
       ended.stderr,
       /Error running validator payments calculation: Failed to fetch validator 12345: HTTP 404/,
     );
-  });
-
-  it("refuses --start 2026-02-30, naming --start, before it asks anything", async () => {
-    const ended = await run(
-      PAYMENTS,
-      [`--ids=${OURS.index}`, "--start=2026-02-30", "--end=2026-03-05"],
-      folder,
-    );
-    assert.equal(ended.code, 1);
-    assert.match(
-      ended.stderr,
-      /option '--start <date>' argument '2026-02-30' is invalid/,
-    );
-  });
-
-  it("refuses a date that is not a day in YYYY-MM-DD form", async () => {
-    const ended = await run(PAYMENTS, [
-      `--ids=${OURS.index}`,
-      "--start=2026-1-1",
-      `--end=${END}`,
-    ]);
-    assert.equal(ended.code, 1);
-    assert.match(ended.stderr, /Not a day in YYYY-MM-DD form\./);
   });
 });
 
@@ -459,7 +421,7 @@ describe("bin/end-user/get-validator-payments.js, with a config.json it refuses"
     );
     return run(
       PAYMENTS,
-      [`--ids=${OURS.index}`, `--start=${START}`, `--end=${END}`],
+      [`--ids=${OURS.index}`, `--start=${START}`, `--end=${END}`, "--tz=UTC"],
       folder,
     );
   }
@@ -509,63 +471,6 @@ describe("bin/end-user/get-validator-payments.js, with a config.json it refuses"
       ended.stderr,
     );
     assert.doesNotMatch(ended.stderr, /HTTP|fetch/);
-  });
-});
-
-describe("bin/end-user/get-validator-payments.js, its dates and a reader that stops", () => {
-  let standIn;
-  let folder;
-
-  before(async () => {
-    standIn = await startStandInPulseChain(paymentsChain());
-    folder = fs.mkdtempSync(path.join(os.tmpdir(), "pva-payments-dates-"));
-    fs.writeFileSync(
-      path.join(folder, "config.json"),
-      JSON.stringify(paymentsConfig(standIn)),
-    );
-  });
-
-  after(async () => {
-    if (standIn !== undefined) await standIn.close();
-    if (folder !== undefined)
-      fs.rmSync(folder, { recursive: true, force: true });
-  });
-
-  it("refuses a --start on or after --end, naming it, before it asks anything", async () => {
-    for (const [start, end] of [
-      ["2026-01-02", "2026-01-01"],
-      ["2026-01-01", "2026-01-01"],
-    ]) {
-      standIn.asked.length = 0;
-      const ended = await run(
-        PAYMENTS,
-        ["--ids", String(OURS.index), "--start", start, "--end", end],
-        folder,
-      );
-      assert.equal(ended.code, 1);
-      assert.deepEqual(standIn.asked, []);
-      assert.ok(
-        ended.stderr.includes(
-          `option '--start <date>' argument '${start}' is invalid`,
-        ),
-        ended.stderr,
-      );
-    }
-  });
-
-  it("ends with exit code 1 when the program reading its output stops reading before the totals reach it", async () => {
-    const code = await new Promise((resolve, reject) => {
-      const child = spawn(
-        process.execPath,
-        [PAYMENTS, "--ids", String(OURS.index), "--start", START, "--end", END],
-        { cwd: folder, stdio: ["ignore", "pipe", "ignore"] },
-      );
-      // The reader takes the first line and stops, as head -1 does
-      child.stdout.once("data", () => child.stdout.destroy());
-      child.on("error", reject);
-      child.on("exit", (exitCode) => resolve(exitCode));
-    });
-    assert.equal(code, 1);
   });
 });
 

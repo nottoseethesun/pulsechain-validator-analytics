@@ -13,12 +13,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { getValidatorPayments } from "../get-validator-payments/fetch-validator-payments.js";
 import {
-  END,
+  FIRST_SECOND,
+  LAST_SECOND,
   OTHER,
   OURS,
   paymentsChain,
   paymentsConfig,
-  START,
   WITHDRAWAL_ADDRESS,
   WITHDRAWAL_ADDRESS_EIP55,
 } from "./helpers/payments-chain.js";
@@ -26,7 +26,7 @@ import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
 
 /**
  * The consensus totals of withdrawals to validator 7, withdrawable from
- * epoch 1, slot 32.
+ * epoch 32, slot 32, an epoch being a slot in the tests' settings.
  *
  * @param {Object<number, string[]>} amounts - Each slot's withdrawals, in gwei
  * @param {Object} [settings] - Settings over the stand-in's
@@ -46,15 +46,15 @@ async function consensusTotals(amounts, settings = {}) {
   }
   const standIn = await startStandInPulseChain(
     paymentsChain({
-      validators: [{ ...OURS, withdrawableEpoch: "1" }, OTHER],
+      validators: [{ ...OURS, withdrawableEpoch: "32" }, OTHER],
       blocks,
     }),
   );
   try {
     const result = await getValidatorPayments(
       [String(OURS.index)],
-      START,
-      END,
+      FIRST_SECOND,
+      LAST_SECOND,
       {
         ...paymentsConfig(standIn),
         ...settings,

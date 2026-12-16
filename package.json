@@ -1,7 +1,7 @@
 {
   "name": "pulsechain-validator-analytics",
   "version": "1.0.0",
-  "description": "Tools for PulseChain validators: the address a validator's withdrawal credentials name, and the PLS paid to validators over a date range",
+  "description": "Tools for PulseChain validators: the address a validator's withdrawal credentials name, and the PLS paid to validators over a period of time",
   "type": "module",
   "private": true,
   "scripts": {

@@ -24,8 +24,8 @@ reply, a log line, an error message, a test's output, or a listing.
 
 The repo has two tools. `fetch-execution-address/` finds the execution
 address each validator's withdrawal credentials name, and
-`get-validator-payments/` works out the PLS paid to validators over a date
-range, by address. Each is a package of its own, with its own
+`get-validator-payments/` works out the PLS paid to validators over a period
+of time, by address. Each is a package of its own, with its own
 `package.json`: a command line, declared with commander, the package that
 reads a command line's options, beside the module that does its work, which
 the tests run directly. `lib/validator-ids.js` checks the validators both
@@ -173,8 +173,8 @@ that parses command lines, so the options its help lists come from the
 declaration the program parses; the examples and exit codes go in the
 help's closing text (`addHelpText("after", …)`). Each option's value is
 checked as commander parses it, with `InvalidArgumentError`, so a mistake
-names its option before anything is asked: a day with
-crypto-price-fetchers' `dayStartSeconds`
+names its option before anything is asked: the day of a date and time
+with crypto-price-fetchers' `dayStartSeconds`
 (`crypto-price-fetchers/lib/calendar-day`), which refuses a day the
 calendar does not have, and an url with its `isHttpUrl`
 (`crypto-price-fetchers/lib/http-url`). Each entry point calls its

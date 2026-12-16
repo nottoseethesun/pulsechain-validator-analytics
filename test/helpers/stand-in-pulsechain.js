@@ -4,12 +4,23 @@
  * @module test/helpers/stand-in-pulsechain
  *
  * `startStandInPulseChain(chain)` serves, on a free local port, the beacon
- * api the tools read, under `/beacon-api`: the genesis time, each
- * validator by index or public key, and each slot's block; and, at `/rpc`,
- * the json-rpc methods `eth_getBlockByNumber` and
- * `eth_getTransactionReceipt`. It answers from `chain`:
+ * api the tools read, under `/beacon-api`: the genesis time, the newest
+ * block's header, each state's finality, each validator by index or
+ * public key, and each slot's block; and, at `/rpc`, the json-rpc methods
+ * `eth_getBlockByNumber` and `eth_getTransactionReceipt`. It answers from
+ * `chain`:
  *
  * - `genesisTime`: the genesis time, in unix seconds.
+ * - `headSlot`: the slot of the chain's newest block, whose header
+ *   `/eth/v1/beacon/headers/head` gives; by default a slot past any a test
+ *   asks about, so that every period is over.
+ * - `slotsPerEpoch` and `finalityLag`: an epoch's slots, and how many
+ *   epochs the last finalized epoch lags the epoch of a state, which
+ *   `/eth/v1/beacon/states/{slot}/finality_checkpoints` gives for the state
+ *   at a slot; by default 1 and 0, so that each block is final in its own
+ *   slot.
+ * - `statesNotKept`: the slots whose states the node does not keep, each
+ *   answered 404, as a node that keeps no past states answers.
  * - `validators`: each validator, `{ index, pubkey, withdrawalCredentials,
  *   withdrawableEpoch }`, its withdrawable epoch, from which its full
  *   withdrawal can come, as a string, or the beacon chain's far future,
@@ -55,6 +66,30 @@ function answer(res, status, body) {
 /** The beacon chain's far future epoch, 2^64 - 1: a validator's withdrawable epoch until it exits. */
 const FAR_FUTURE_EPOCH = "18446744073709551615";
 
+/** The newest block's slot when a test gives none: past every slot a test asks about. */
+const FAR_HEAD_SLOT = Number.MAX_SAFE_INTEGER;
+
+/**
+ * Answers a request for the finality of the state at a slot: the last
+ * epoch it finalized, `finalityLag` epochs before its own, or a 404 for a
+ * state the node does not keep.
+ *
+ * @param {Object} chain - The chain
+ * @param {number} slot - The state's slot
+ * @returns {{status: number, body: *}} The answer
+ */
+function finalityAnswer(chain, slot) {
+  if ((chain.statesNotKept ?? []).includes(slot)) {
+    return { status: 404, body: { message: "NOT_FOUND" } };
+  }
+  const epoch = Math.floor(slot / (chain.slotsPerEpoch ?? 1));
+  const finalized = Math.max(0, epoch - (chain.finalityLag ?? 0));
+  return {
+    status: 200,
+    body: { data: { finalized: { epoch: String(finalized) } } },
+  };
+}
+
 /**
  * Answers a beacon api request.
  *
@@ -69,6 +104,22 @@ function beaconAnswer(chain, path) {
       body: { data: { genesis_time: String(chain.genesisTime) } },
     };
   }
+  if (path === "/eth/v1/beacon/headers/head") {
+    return {
+      status: 200,
+      body: {
+        data: {
+          header: {
+            message: { slot: String(chain.headSlot ?? FAR_HEAD_SLOT) },
+          },
+        },
+      },
+    };
+  }
+  const state = path.match(
+    /^\/eth\/v1\/beacon\/states\/(\d+)\/finality_checkpoints$/,
+  );
+  if (state) return finalityAnswer(chain, Number(state[1]));
   const validator = path.match(
     /^\/eth\/v1\/beacon\/states\/finalized\/validators\/(.+)$/,
   );

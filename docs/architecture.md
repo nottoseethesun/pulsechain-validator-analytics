@@ -2,7 +2,7 @@
 
 pulsechain-validator-analytics answers two questions about PulseChain
 validators: which address a validator's withdrawals go to, and how much PLS
-validators were paid over a date range, on the consensus and execution
+validators were paid over a period of time, on the consensus and execution
 layers, by address. Each answer comes from a command-line tool that runs
 on Node, the program that runs JavaScript outside a browser.
 
@@ -34,8 +34,8 @@ Each question has a tool of its own, in its own folder and package.
 
 | Tool | Where | What it answers |
 | ---- | ----- | --------------- |
-| The execution address | `fetch-execution-address/` | The address each validator's withdrawal credentials name. A package of its own. |
-| The payments calculator | `get-validator-payments/` | The PLS paid to validators over a date range, by address: consensus layer withdrawals, less the stake a full exit returns, and execution layer priority fees. A package of its own. |
+| The address lookup | `fetch-execution-address/` | The address each validator's withdrawal credentials name. A package of its own. |
+| The payments calculator | `get-validator-payments/` | The PLS paid to validators over a period of time, by address: consensus layer withdrawals, less the stake a full exit returns, and execution layer tips. A package of its own. |
 
 Each tool is a command line, declared with commander, the package that reads
 a command line's options and writes its help, with examples of its common
@@ -66,8 +66,7 @@ kind, which EIP-7251 adds for a validator whose balance compounds, name an
 address in their last 20 bytes, which the lookup writes in EIP-55's mixed case, as LP
 Ranger writes addresses; other credentials name none. A validator that cannot be
 looked up gets the error in place of its address, and the others are still
-looked up. A lookup the beacon node gives no answer to within 30 seconds
-is one that cannot be.
+looked up.
 
 A validator's fee recipient is set in its validator client, not on the
 beacon chain's record of the validator, so this tool cannot read it.
@@ -78,18 +77,78 @@ beacon chain's record of the validator, so this tool cannot read it.
 
 A validator is paid in two ways: withdrawals from its balance on the
 consensus layer, and the tips of the blocks it proposes, on the execution
-layer. `get-validator-payments/fetch-validator-payments.js` adds up both.
-It scans every slot from the start day's midnight UTC up to the end
-day's, which is not counted, several at once:
+layer. `get-validator-payments/fetch-validator-payments.js` adds up both,
+over a period of time: from its first second to its last, both counted,
+each in seconds since 1970 in UTC.
 
-1. It reads the genesis time, and turns the days into slots at
-   `slot_interval_seconds` a slot. PulseChain's slots are ten seconds
-   long, as its beacon node's spec says, and every block since genesis
-   carries the time that predicts. So the setting is 10.
-2. It looks up each validator, by public key or index, at the finalized
+The command line, `get-validator-payments/index.js`, reads the period from
+`--start` and `--end`, each a date and a time on the 24-hour clock,
+written `YYYY-MM-DD HH:MM:SS`, in a time zone: the one `--tz` names, in
+full, as the tz database names it, such as America/New_York, or UTC, or
+else `timezone` in the settings, named the same way, or, when that is
+null, as shipped, the computer's, as Node reads it, from the environment
+variable TZ when that is set. `get-validator-payments/local-time.js`
+turns each into seconds, with the offset from UTC the zone had at that
+moment, from Node's time zone database, its copy of the tz database: it
+tries the offsets the zone has a day before and a day after the date and
+time, which are the offsets on either side of a change of its clocks near
+that time, so the moment's own offset is one of them unless the zone
+changes its clocks twice within two days. It keeps each moment at which
+the zone's clocks show the date and time. A time the clocks skip, as they go forward, has no
+such moment, and one they show twice, as they go back, has two; the
+command line refuses both, naming the option, before anything is asked.
+It refuses an abbreviation, such as EST, which Node reads as Panama's
+time, which keeps no daylight saving time, and a `--start` after `--end`.
+When the zone is to be the computer's and Node can read none, from a TZ
+that names no zone or is set empty, it stops before anything is asked,
+saying to name one with `--tz` or `timezone`. Before it counts, it
+prints the period, in its zone and in UTC.
+
+The beacon chain counts time in slots, from its genesis: a slot's time
+is the genesis time plus `slot_interval_seconds` for each slot since, a
+whole second, so counting both ends to the second counts every slot of a
+period once: a year that ends at 23:59:59 on 31 December
+and the next, which starts at 00:00:00 on 1 January, share no slot and
+leave none out. The calculator scans the slots of the blocks finalized in
+the period (step 2), several at once:
+
+1. It reads the genesis time, and turns the period into slots at
+   `slot_interval_seconds` a slot: from the first slot at or after its
+   first second to the last at or before its last second. A period that
+   holds no slot, as one that ends before genesis, stops the run.
+   PulseChain's slots are ten seconds long, as its beacon node's spec
+   says, and every block since genesis carries the time that predicts.
+   So the setting is 10.
+2. It counts each block in the period in which it was finalized, as
+   accounting does, since a block not yet final may still be dropped: a
+   block made in a period's last minutes, and finalized after it, counts
+   in the next period. The beacon chain
+   finalizes an epoch at a time, `slots_per_epoch` slots, 32 on
+   PulseChain: the block at the epoch's first slot, or the last before
+   it, and every block before; each of its states records the last epoch
+   finalized. So the calculator reads, from the beacon node, the last
+   epoch finalized in the state at the slot before the period's first,
+   and in the state at its last slot, and counts the blocks after the
+   first slot of the first of those epochs, through the first slot of the
+   second. A period that starts at or before genesis has no slot before
+   its first: it counts from genesis's block, which is final from the
+   start, and reads only the second state. The node must keep the chain's
+   past states to give them; one that cannot give a state stops the run.
+   When
+   the chain finalizes on time, a block is finalized 64 to 95 slots after
+   its own, 11 to 16 minutes on PulseChain, so a period counts about as
+   many slots as it holds. Before those, it reads the slot of the chain's
+   newest block: a period that starts more than a slot after it has not
+   begun on the chain, and stops the run; one that ends after it is not
+   over, and counts only the blocks finalized in the newest block's
+   state, which the run says before it scans, again above the totals,
+   and in the JSON it prints last, with `periodOver` false and the last
+   slot counted
+   ([get-validator-payments.js](../README.md#get-validator-paymentsjs-1)).
+3. It looks up each validator, by public key or index, at the finalized
    state, with its withdrawable epoch, the epoch from which its full exit
    can come. One the beacon node does not know stops the run.
-3. For each slot's block, it adds each withdrawal to a validator named to
+4. For each slot's block, it adds each withdrawal to a validator named to
    the consensus layer's total for the withdrawal's address, in gwei, the
    unit the beacon node gives amounts in. A
    validator's stake, 32,000,000 PLS on PulseChain (`max_effective_balance`),
@@ -102,20 +161,20 @@ day's, which is not counted, several at once:
    skipped: the beacon node answers 404 for it. A slot it answers with 400,
    a request it calls invalid, as for a slot it cannot give, is skipped as
    well; neither is asked again. The calculator reads every 404 as an empty
-   slot, so the node it asks must keep every block of the range; a
+   slot, so the node it asks must keep every block of the period; a
    node that has pruned old blocks would drop their payments, logging each
    as an empty slot.
-4. For each block a validator named proposed, it reads the execution block
+5. For each block a validator named proposed, it reads the execution block
    from the rpc endpoint, the json-rpc api of an execution-layer node, and adds each transaction's tip, the lesser of
    its priority fee and its fee cap over the base fee (a legacy
    transaction's gas price is both), times the gas its receipt says it
    used, to the execution layer's total for the block's fee recipient, in
    wei.
-5. A slot adds nothing to the totals until every read it needs has
+6. A slot adds nothing to the totals until every read it needs has
    succeeded, so a slot whose read fails adds nothing. The totals are keyed by
    address in EIP-55's mixed case, as LP Ranger writes addresses, so one
    address has one key whatever case the beacon node gives it in.
-6. Every amount is added up as a BigInt, since a full exit's amount in
+7. Every amount is added up as a BigInt, since a full exit's amount in
    gwei is above 2^53, the largest whole number a JavaScript number holds
    exactly, and each total is written as exact decimal PLS, by
    crypto-price-fetchers' `decimalFromRaw`: the gwei totals with as many
@@ -126,11 +185,11 @@ A request that fails is tried again, four more times, after a wait that
 grows with each attempt, and none after the last: a server error, a rate limit, an answer not all
 there, its body included, within 30 seconds (`request_timeout_ms`), or an
 endpoint that cannot give a block or a receipt it should have. Each read
-is asked again by itself, the genesis time, each validator, a slot's
-block, the block a validator proposed in it and each of that block's
+is asked again by itself, the genesis time, the chain's newest block, a
+state's finality, each validator, a slot's block, the block a validator proposed in it and each of that block's
 receipts, so each is asked for at most five times, and a read that fails
 costs no other read another request. Anything still unread
-after every attempt, the genesis time, a validator, a slot's block, a proposed block or a
+after every attempt, the genesis time, the newest block, a state's finality, a validator, a slot's block, a proposed block or a
 transaction's receipt, fails the run, rather than leaving its payments out
 of the totals.
 
@@ -142,7 +201,10 @@ the place of the same one. `readConfig` reads them, and
 `bin/end-user/get-validator-payments.js` loads, hands them to the
 calculator: the beacon api and rpc endpoint, the seconds per slot, gwei
 per PLS, the stake, the slots per epoch, the slots asked at once, the
-wait between attempts and the time a request may take. No setting's
+wait between attempts and the time a request may take. One setting is
+the command line's alone: `timezone`, the time zone it reads the period
+in when `--tz` is not given; the calculator takes the period in seconds.
+No setting's
 default is written in the code. PulseChain's beacon node gives the chain's values
 in its spec (`/eth/v1/config/spec`): SECONDS_PER_SLOT 10, SLOTS_PER_EPOCH
 32, and MAX_EFFECTIVE_BALANCE 32,000,000,000,000,000 gwei, 32,000,000 PLS;
@@ -151,9 +213,10 @@ setting, `readConfig` checks each file against its JSON Schema,
 `SETTINGS_SCHEMA`, with crypto-price-fetchers' shared reader of settings
 files, `readLaidSettings`: a file
 that is not JSON, a key the schema does not name, a value of the wrong
-kind, such as a `concurrency` of "two", or a setting the shipped defaults
-leave out stops the run, with every problem listed, before the chain is
-asked.
+kind, such as a `concurrency` of "two", or a `timezone` that is no time
+zone named in full, which `local-time.js` checks as it checks `--tz`, or
+a setting the shipped defaults leave out stops the run, with every
+problem listed, before the chain is asked.
 
 ---
 
@@ -223,4 +286,6 @@ npm install --prefix get-validator-payments crypto-price-fetchers@latest
 
 - **Node 24 or later**, ES modules, and Node's own test runner.
 - **Node's own `fetch`** for the beacon api and the rpc endpoint.
+- **Node's own time zone database**, through `Intl.DateTimeFormat`, for a
+  time zone's offset from UTC at a moment.
 - **commander** for each command line but `bin/unlock-api-keys.sh`, a shell script whose help is written in it.

@@ -2,9 +2,9 @@
  * @fileoverview Script to calculate validator payments, in $pls "Pulse" token,
  * on PulseChain for consensus and execution layers.
  *
- * This script scans the PulseChain beacon chain slots in a given date range to compute totals for
- * consensus layer payments (via withdrawals, less the stake a full exit returns) and execution layer
- * payments (via priority fees from proposed blocks). It asks the beacon node's api and the rpc endpoint its settings
+ * This script scans the PulseChain beacon chain slots whose blocks were finalized in a given period of
+ * time, to compute totals for consensus layer payments (via withdrawals, less the stake a full exit
+ * returns) and execution layer payments (via the tips of proposed blocks). It asks the beacon node's api and the rpc endpoint its settings
  * name: the shipped defaults in config-example.json, with config.json laid over them.
  *
  * A validator's stake, 32,000,000 PLS on PulseChain, is a deposit, not a payment. Every withdrawal
@@ -18,8 +18,9 @@
  * EIP-55's mixed case, as LP Ranger writes addresses, whatever case the beacon node gives it in, so
  * one address has one key (crypto-price-fetchers' `eip55`).
  *
- * Public API: The main function is getValidatorPayments(ids, startDate, endDate, config), where ids can be
- * validator public keys or indices, and config is the settings that readConfig() reads.
+ * Public API: The main function is getValidatorPayments(ids, firstSecond, lastSecond, config), where ids can
+ * be validator public keys or indices, the period counted runs from its first second to its last, each in
+ * seconds since 1970-01-01 00:00:00 UTC, and config is the settings that readConfig() reads.
  *
  * Configuration:
  * - readConfig() loads major configuration values (e.g., API endpoints, concurrency): the shipped
@@ -44,49 +45,69 @@
  *     "slots_per_epoch": 32,
  *     "concurrency": 90,
  *     "retry_delay_ms": 1000,
- *     "request_timeout_ms": 30000
+ *     "request_timeout_ms": 30000,
+ *     "timezone": null
  *   }
  * - Set, in config.json, the values that differ.
- * - "slot_interval_seconds" is the length of the chain's slots, which turns a date into a slot:
+ * - "slot_interval_seconds" is the length of the chain's slots, which turns a moment into a slot:
  *   10 on PulseChain, as its beacon node's /eth/v1/config/spec says (SECONDS_PER_SLOT).
  * - "gwei_to_pls" is how many gwei, the unit the beacon node gives amounts in, make a PLS: a power of
  *   ten, 1,000,000,000 on PulseChain, so a total in gwei is written as exact decimal PLS.
  * - "max_effective_balance" is the stake, in PLS: 32,000,000 on PulseChain, as the spec's
- *   MAX_EFFECTIVE_BALANCE, 32,000,000,000,000,000 gwei, says. "slots_per_epoch" turns the
- *   validator's withdrawable epoch into a slot: 32 on PulseChain (SLOTS_PER_EPOCH).
+ *   MAX_EFFECTIVE_BALANCE, 32,000,000,000,000,000 gwei, says. "slots_per_epoch" turns an epoch into
+ *   its first slot: the validator's withdrawable epoch, and the last epoch finalized in a state of the
+ *   chain, which sets the blocks a period counts: 32 on PulseChain (SLOTS_PER_EPOCH).
  * - "retry_delay_ms" sets the wait before a failed request is tried again, times its attempt: at most
  *   536870911, so the longest wait, after the 4th attempt, is one Node's timers keep. No wait follows
  *   the last attempt.
  * - "request_timeout_ms" sets how long a request may take, its whole answer read, before it counts as
  *   failed: at most 2147483647, the longest Node's timers keep.
+ * - "timezone" is the time zone the command line reads --start and --end in when --tz is not given:
+ *   one named in full, such as "America/New_York", in any letter case, or "UTC", as --tz takes it, or
+ *   null, as shipped, for this computer's time zone (`./local-time.js`). getValidatorPayments reads no
+ *   time zone: it takes the period in seconds.
  *
  * Usage:
  *
  * - Import or require the script in your Node.js file.  See for example, the file `./index.js`.
  *
- * - Call the function with parameters:
+ * - Call the function with parameters, here the whole of 2026 in UTC, from 2026-01-01 00:00:00 to
+ *   2026-12-31 23:59:59:
  *
- *     getValidatorPayments(['<public-key>', '12345'], '2025-01-01', '2025-11-04', readConfig())
+ *     getValidatorPayments(['<public-key>', '12345'], 1767225600, 1798761599, readConfig())
  *       .then(result => console.log(result))
  *       .catch(err => console.error(err));
  *
- * - Important Info about the End Date: The script treats the end date as exclusive: Payments
- *   (e.g., withdrawals or priority fees) timestamped
- *   exactly on or after midnight UTC of the end date are not included. It calculates slots up to but not
- *   including the start of the end date, so only events from the start date (inclusive) to just before the
- *   end date are counted. If you want to include the full end date, adjust by setting the end date to one
- *   day after your intended period (e.g., use --end=2024-03-11 to capture up to 2024-03-10).
+ * - Important Info about the Period: The script counts both its ends, to the second, and each block in
+ *   the period in which it was finalized, since a block not yet final may still be dropped: a block made
+ *   in a period's last minutes, and finalized after it, counts in the next. A slot's time is the genesis
+ *   time plus slot_interval_seconds for each slot since, a whole second, so the period's slots run from
+ *   the first at or after its first second to the last at or before its last second. Each state of the
+ *   chain records the last epoch finalized, whose first slot's block, or the last before it, and every
+ *   block before, were final then. So the script counts the blocks after the first slot of the epoch
+ *   finalized in the state at the slot before the period's first, through the first slot of the one
+ *   finalized in the state at its last slot, reading both from the beacon node, which must keep the
+ *   chain's past states; a period that starts at or before genesis, with no slot before its first,
+ *   counts from genesis's block, final from the start. A period not yet over, ending after the chain's
+ *   newest block, counts only the blocks finalized so far, which the script logs before it scans and
+ *   again above the totals, and its result says, with periodOver false; one that has not begun on the
+ *   chain is refused. The command line reads the two seconds from a date and a time
+ *   in a time zone (`./local-time.js`).
  *
- * - The function logs summaries to console and returns an object with consensus and execution totals by
- *   address, each PLS as exact decimal text, such as "0.123456789": amounts are added up as BigInt, in
+ * - The function logs summaries to console and returns an object with periodOver, false when the period
+ *   is not over, blocksCounted, the first and last slots whose blocks it counted, each with its time, as
+ *   ISO 8601 writes a moment in UTC, such as "2026-01-01T00:00:00Z", or null when it counted none, and
+ *   consensus and execution totals by address, each PLS as exact decimal text, such as "0.123456789": amounts are added up as BigInt, in
  *   gwei for withdrawals and in wei for fees, since a full exit's amount in gwei is above 2^53, the
  *   largest whole number a JavaScript number holds exactly.
  *
  * - A slot the beacon node answers with 404 has no block, as happens from time to time, and one it
  *   answers with 400, a request it calls invalid, as for a slot it cannot give; each is skipped, not
- *   asked again. Any other failed answer is asked again, each read by itself, and fails the run when
- *   every attempt fails: the genesis time, each validator, a slot's block, the block a validator
- *   proposed in it and each of that block's receipts.
+ *   asked again. A slot's block, the block a validator proposed in it and each of that block's
+ *   receipts are asked again, each by itself, after any other failed answer; the genesis time, the
+ *   chain's newest block, a state's finality and each validator, only after a rate limit (429), a
+ *   server error (500 or above), or a request that fails or takes too long, any other answer that is not ok failing the
+ *   run at once. A read still failing after every attempt fails the run.
  *
  * Note: This performs a heavy scan over potentially millions of slots. Use with caution to avoid API
  *       rate limits.
@@ -100,7 +121,6 @@
  */
 
 import { fileURLToPath } from "node:url";
-import { dayStartSeconds } from "crypto-price-fetchers/lib/calendar-day";
 import { readLaidSettings } from "crypto-price-fetchers/lib/settings-file";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
@@ -109,6 +129,7 @@ import {
   fetchWithinTimeLimit,
   LONGEST_TIME_LIMIT_MS,
 } from "crypto-price-fetchers/lib/time-limited-fetch";
+import { timeZoneNamed } from "./local-time.js";
 
 /** The shipped defaults, beside this file, which git keeps: every setting, with its default. */
 const SHIPPED_FILE = fileURLToPath(
@@ -142,11 +163,25 @@ const GWEI_TO_PLS_KIND = Object.freeze({
     "a power of ten from 1 to 10^15: how many gwei make a PLS, 1000000000 on PulseChain",
 });
 
+/** The kind of timezone: a time zone named in full, as --tz takes it, or null for this computer's. */
+const TIME_ZONE_KIND = Object.freeze({
+  type: ["string", "null"],
+  format: "time-zone",
+  description:
+    "a time zone named in full, such as America/New_York, or UTC, or null for this computer's time zone",
+});
+
+/** The formats the schema names that code checks: a time zone, as `timeZoneNamed` reads it. */
+const SETTINGS_FORMATS = Object.freeze({
+  "time-zone": (text) => timeZoneNamed(text) !== null,
+});
+
 /**
  * The JSON Schema of config.json: each setting the calculator reads, of
  * its kind, built from crypto-price-fetchers' kinds of value, every one
  * of which config.json may leave out, for the shipped default, and no
- * other key.
+ * other key. timezone is read by the command line, `./index.js`,
+ * alone: getValidatorPayments takes the period in seconds.
  */
 export const SETTINGS_SCHEMA = Object.freeze({
   type: "object",
@@ -161,6 +196,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
     concurrency: KINDS.wholeAbove0,
     retry_delay_ms: RETRY_DELAY_KIND,
     request_timeout_ms: KINDS.timeLimitMs,
+    timezone: TIME_ZONE_KIND,
   },
 });
 
@@ -180,6 +216,7 @@ export function readConfig(file = "config.json", shippedFile = SHIPPED_FILE) {
     shippedFile,
     ownFile: file,
     schema: SETTINGS_SCHEMA,
+    formats: SETTINGS_FORMATS,
     shippedName: "get-validator-payments/config-example.json",
     ownName: "config.json",
   });
@@ -304,28 +341,155 @@ async function getGasUsed(scan, txHash) {
 }
 
 /**
+ * Fetches an answer of the beacon node's api that the run cannot go on
+ * without. A rate limit or a server error may pass, so it is asked again;
+ * any other answer that is not ok fails the run at once.
+ *
+ * @param {Object} scan - The scan: its settings, and how it retries
+ * @param {string} path - The api's path, such as `/eth/v1/beacon/genesis`
+ * @param {string} what - What it gives, for the errors and the retries' log
+ * @returns {Promise<Object>} The answer's JSON
+ * @throws {Error} When the answer is not ok, or no attempt gets one
+ */
+async function fetchBeaconJson(scan, path, what) {
+  const response = await scan.retrying(async () => {
+    const answer = await fetchWithTimeout(
+      scan,
+      `${scan.config.beacon_url}${path}`,
+    );
+    if (answer.status === 429 || answer.status >= 500) {
+      throw new Error(`HTTP error! Status: ${answer.status} for ${what}`);
+    }
+    return answer;
+  }, `fetching ${what}`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${what}: HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+/**
  * Fetches the beacon chain's genesis time.
  *
  * @param {Object} scan - The scan: its settings, and how it retries
  * @returns {Promise<number>} The genesis time, in unix seconds
  */
 async function fetchGenesis(scan) {
-  const genesisRes = await scan.retrying(async () => {
-    const response = await fetchWithTimeout(
-      scan,
-      `${scan.config.beacon_url}/eth/v1/beacon/genesis`,
-    );
-    // A rate limit or a server error may pass, so it is asked again
-    if (response.status === 429 || response.status >= 500) {
-      throw new Error(`HTTP error! Status: ${response.status} for genesis`);
-    }
-    return response;
-  }, "fetching genesis");
-  if (!genesisRes.ok) {
-    throw new Error(`Failed to fetch genesis: HTTP ${genesisRes.status}`);
-  }
-  const genesisData = await genesisRes.json();
+  const genesisData = await fetchBeaconJson(
+    scan,
+    "/eth/v1/beacon/genesis",
+    "genesis",
+  );
   return parseInt(genesisData.data.genesis_time, 10);
+}
+
+/**
+ * Fetches the slot of the beacon chain's newest block, its head.
+ *
+ * @param {Object} scan - The scan: its settings, and how it retries
+ * @returns {Promise<number>} The slot
+ */
+async function fetchHeadSlot(scan) {
+  const head = await fetchBeaconJson(
+    scan,
+    "/eth/v1/beacon/headers/head",
+    "the chain's newest block",
+  );
+  return parseInt(head.data.header.message.slot, 10);
+}
+
+/**
+ * Fetches the last epoch finalized as of the beacon chain's state at a
+ * slot: the block at that epoch's first slot, or the last before it, and
+ * every block before, were final in that state. A node gives a past
+ * state only when it keeps the chain's past states.
+ *
+ * @param {Object} scan - The scan: its settings, and how it retries
+ * @param {number} slot - The state's slot
+ * @returns {Promise<number>} The epoch
+ */
+async function fetchFinalizedEpoch(scan, slot) {
+  const checkpoints = await fetchBeaconJson(
+    scan,
+    `/eth/v1/beacon/states/${slot}/finality_checkpoints`,
+    `the finality of the state at slot ${slot}`,
+  );
+  return parseInt(checkpoints.data.finalized.epoch, 10);
+}
+
+/**
+ * Works out the slots of the blocks finalized in a period. Each state of
+ * the beacon chain records the last epoch finalized; its first slot's
+ * block, or the last before it, and every block before, were final then.
+ * So the blocks finalized in the period are those after the first slot of
+ * the last epoch finalized before its first slot, through the first slot
+ * of the last finalized by its last slot, or by the chain's newest block
+ * when that comes first.
+ *
+ * @param {Object} scan - The scan: its settings, and how it retries
+ * @param {number} startSlot - The period's first slot
+ * @param {number} endSlot - The period's last slot
+ * @param {number} headSlot - The slot of the chain's newest block
+ * @returns {Promise<{firstSlot: number, lastSlot: number}>} The first and last slots counted; none when firstSlot is past lastSlot
+ */
+async function finalizedInPeriod(scan, startSlot, endSlot, headSlot) {
+  const epochSlots = scan.config.slots_per_epoch;
+  // Genesis is final from the start, so a period that starts at it, or
+  // before, counts from its block
+  const firstSlot =
+    startSlot === 0
+      ? 0
+      : (await fetchFinalizedEpoch(scan, startSlot - 1)) * epochSlots + 1;
+  const lastSlot =
+    (await fetchFinalizedEpoch(scan, Math.min(endSlot, headSlot))) * epochSlots;
+  return { firstSlot, lastSlot };
+}
+
+/**
+ * Writes a slot's time as ISO 8601 writes a moment in UTC, to the second,
+ * since every slot starts on a whole second.
+ *
+ * @param {number} genesis - The genesis time, in unix seconds
+ * @param {number} slot - The slot
+ * @param {number} slotSeconds - The length of a slot, slot_interval_seconds
+ * @returns {string} The time, written "YYYY-MM-DDTHH:MM:SSZ"
+ */
+function slotIsoTime(genesis, slot, slotSeconds) {
+  return new Date((genesis + slot * slotSeconds) * 1000)
+    .toISOString()
+    .replace(".000Z", "Z");
+}
+
+/**
+ * Writes a slot's time as a clock on UTC shows it.
+ *
+ * @param {number} genesis - The genesis time, in unix seconds
+ * @param {number} slot - The slot
+ * @param {number} slotSeconds - The length of a slot, slot_interval_seconds
+ * @returns {string} The time, written "YYYY-MM-DD HH:MM:SS"
+ */
+function slotTimeText(genesis, slot, slotSeconds) {
+  return slotIsoTime(genesis, slot, slotSeconds).slice(0, 19).replace("T", " ");
+}
+
+/**
+ * The blocks a run counted, as its result gives them: the first and last
+ * slots whose blocks it counted, each with its time, as ISO 8601 writes a
+ * moment in UTC.
+ *
+ * @param {number} genesis - The genesis time, in unix seconds
+ * @param {number} slotSeconds - The length of a slot, slot_interval_seconds
+ * @param {{firstSlot: number, lastSlot: number}} slots - The first and last slots counted; none when firstSlot is past lastSlot
+ * @returns {?{firstSlot: number, lastSlot: number, firstSlotTime: string, lastSlotTime: string}} The blocks counted, or null when there are none
+ */
+function blocksCountedOf(genesis, slotSeconds, { firstSlot, lastSlot }) {
+  if (firstSlot > lastSlot) return null;
+  return {
+    firstSlot,
+    lastSlot,
+    firstSlotTime: slotIsoTime(genesis, firstSlot, slotSeconds),
+    lastSlotTime: slotIsoTime(genesis, lastSlot, slotSeconds),
+  };
 }
 
 /**
@@ -404,7 +568,7 @@ function slotWithdrawals(scan, slot, withdrawals) {
 }
 
 /**
- * Adds up the priority fees a block's transactions paid its proposer. A
+ * Adds up the tips a block's transactions paid its proposer. A
  * receipt that cannot be read after every attempt fails the slot, rather
  * than leaving its transaction's tip out.
  *
@@ -429,7 +593,7 @@ async function blockPriorityFees(scan, b) {
 }
 
 /**
- * The priority fees of a block a validator named proposed, and its fee
+ * The tips of a block a validator named proposed, and its fee
  * recipient.
  *
  * @param {Object} scan - The scan: its settings, and how it retries
@@ -480,7 +644,7 @@ async function proposalTips(scan, slot, payload) {
 
 /**
  * Adds one slot's payments to the totals: its block's withdrawals, and
- * its priority fees when a validator named proposed it, once every read
+ * its tips when a validator named proposed it, once every read
  * of the slot has succeeded.
  *
  * @param {Object} scan - The scan: its settings, validators, and how it retries
@@ -639,31 +803,45 @@ function plsTexts(totals, decimals) {
 /**
  * Calculates validator payments for consensus and execution layers on PulseChain.
  *
- * Scans beacon chain slots in the date range to sum consensus withdrawals (less the stake a full exit returns)
- * and execution priority fees from proposed blocks. Groups totals by withdrawal address (consensus) and
+ * Scans the beacon chain slots whose blocks were finalized in the period, since a block counts in the period in
+ * which it was finalized, to sum consensus withdrawals (less the stake a full exit returns) and execution tips from
+ * proposed blocks. Groups totals by withdrawal address (consensus) and
  * fee recipient address (execution).
  *
  * Supports validator IDs as either public keys (e.g., '0xabc...') or indices (e.g., '12345').
  *
  * @param {string[]} ids - Array of validator IDs: public keys (e.g., '0xabc...') or indices (e.g., '12345').
- * @param {string} startDate - Start date in 'YYYY-MM-DD' UTC format.
- * @param {string} endDate - End date in 'YYYY-MM-DD' UTC format.
+ * @param {number} firstSecond - The period's first second, counted, a whole number of seconds since 1970-01-01 00:00:00 UTC
+ * @param {number} lastSecond - The period's last second, counted, a whole number of seconds since 1970-01-01 00:00:00 UTC
  * @param {Object} [config=readConfig()] - The settings, every one of them, as readConfig gives them
- * @returns {Promise<{consensus: Object.<string, string>, execution: Object.<string, string>}>}
- *          Object with consensus and execution totals by address, in PLS, as exact decimal text.
+ * @returns {Promise<{periodOver: boolean, blocksCounted: ?{firstSlot: number, lastSlot: number, firstSlotTime: string, lastSlotTime: string}, consensus: Object.<string, string>, execution: Object.<string, string>}>}
+ *          Whether the period is over: false when it ends after the chain's newest block, so that only the
+ *          blocks finalized so far are counted; the first and last slots whose blocks were counted, each with
+ *          its time, as ISO 8601 writes a moment in UTC, such as "2026-01-01T00:00:00Z", or null when none was;
+ *          and the consensus and execution totals by address, in PLS, as exact decimal text.
+ * @throws {Error} When the first or last second is no whole number of seconds, before anything is asked; when no
+ *         slot lies in the period, once the genesis time is read; when the period has not begun on the chain, once
+ *         its newest block is read; at once, when the beacon node answers the genesis time, the chain's newest
+ *         block, a state's finality or a validator with a status that is not ok, other than a rate limit (429) or a
+ *         server error (500 or above), as for a past state it does not keep or a validator it does not know; when no
+ *         validator is named; or when the genesis time, the chain's newest block, a state's finality, a validator, a
+ *         block or a receipt cannot be read after every attempt, since totals that left its payments out would be
+ *         short
  */
 export async function getValidatorPayments(
   ids,
-  startDate,
-  endDate,
+  firstSecond,
+  lastSecond,
   config = readConfig(),
 ) {
   try {
-    const startTs = dayStartSeconds(startDate);
-    const endTs = dayStartSeconds(endDate);
-
-    if (startTs === null || endTs === null) {
-      throw new Error("Invalid date format provided.");
+    if (
+      !Number.isSafeInteger(firstSecond) ||
+      !Number.isSafeInteger(lastSecond)
+    ) {
+      throw new Error(
+        "The period's first and last seconds must each be a whole number of seconds since 1970.",
+      );
     }
 
     const settings = {
@@ -675,19 +853,56 @@ export async function getValidatorPayments(
     // Fetch genesis time with retries
     const genesis = await fetchGenesis(settings);
 
-    // Calculate start and end slots, clamping startSlot to 0 to avoid negative slots (which do not exist and would cause API errors)
-    let startSlot = Math.ceil(
-      (startTs - genesis) / config.slot_interval_seconds,
+    // The first slot at or after the first second, clamped to 0, since a
+    // slot before genesis does not exist and would cause API errors
+    const startSlot = Math.max(
+      0,
+      Math.ceil((firstSecond - genesis) / config.slot_interval_seconds),
     );
-    startSlot = Math.max(0, startSlot); // Prevent negative slots, as they indicate pre-genesis times and don't exist
-    // The last slot before the end day's midnight: a slot at that midnight
-    // exactly is the end day's, which is not counted
-    const endSlot =
-      Math.ceil((endTs - genesis) / config.slot_interval_seconds) - 1;
+    // The last slot at or before the last second, which is counted
+    const endSlot = Math.floor(
+      (lastSecond - genesis) / config.slot_interval_seconds,
+    );
 
     if (startSlot > endSlot) {
-      throw new Error("Start slot is greater than end slot.");
+      throw new Error(
+        "No slot lies in the period: it ends before the chain's first slot, lies between two slots, or starts after it ends.",
+      );
     }
+
+    // A block counts in the period in which it was finalized, since one
+    // not yet final may still be dropped: one made in a period's last
+    // minutes, and finalized after it, counts in the next period
+    const headSlot = await fetchHeadSlot(settings);
+    const timeOf = (slot) =>
+      slotTimeText(genesis, slot, config.slot_interval_seconds);
+    if (startSlot - 1 > headSlot) {
+      throw new Error(
+        `The period has not begun on the chain: it starts after the chain's newest block, in slot ${headSlot}, at ${timeOf(headSlot)} UTC.`,
+      );
+    }
+    const finalized = await finalizedInPeriod(
+      settings,
+      startSlot,
+      endSlot,
+      headSlot,
+    );
+    const { firstSlot, lastSlot } = finalized;
+    // A period not over is said to be so before the scan, and again just
+    // above the totals, since a long scan's progress lines would otherwise
+    // leave the first far above them, and in the result
+    const notOver = endSlot > headSlot;
+    if (notOver) {
+      console.log(
+        `The period is not over: the chain's newest block is in slot ${headSlot}, at ${timeOf(headSlot)} UTC, so only the blocks finalized so far are counted.`,
+      );
+    }
+    const anyFinalized = firstSlot <= lastSlot;
+    console.log(
+      anyFinalized
+        ? `The period's blocks are those finalized in it: slots ${firstSlot} through ${lastSlot}, made from ${timeOf(firstSlot)} through ${timeOf(lastSlot)} UTC.`
+        : `No block was finalized in the period${notOver ? " so far" : ""}.`,
+    );
 
     // Get validator info with retries for each fetch
     const { validators, indicesSet } = await fetchValidators(settings, ids);
@@ -698,12 +913,14 @@ export async function getValidatorPayments(
     // Totals by address for consensus and execution layers: in gwei, and
     // in wei
     const totals = { consensus: {}, execution: {} };
-    await scanSlots(
-      { ...settings, validators, indicesSet },
-      startSlot,
-      endSlot,
-      totals,
-    );
+    if (anyFinalized) {
+      await scanSlots(
+        { ...settings, validators, indicesSet },
+        firstSlot,
+        lastSlot,
+        totals,
+      );
+    }
     const paid = {
       consensus: plsTexts(
         totals.consensus,
@@ -713,6 +930,11 @@ export async function getValidatorPayments(
     };
 
     // Output summary (consensus and execution totals by address)
+    if (notOver) {
+      console.log(
+        "These totals count only the blocks finalized so far: the period is not over.",
+      );
+    }
     console.log(
       "Consensus Layer Payments by Withdrawal Address (PLS):",
       paid.consensus,
@@ -721,7 +943,15 @@ export async function getValidatorPayments(
       "Execution Layer Payments by Fee Recipient Address (PLS):",
       paid.execution,
     );
-    return paid;
+    return {
+      periodOver: !notOver,
+      blocksCounted: blocksCountedOf(
+        genesis,
+        config.slot_interval_seconds,
+        finalized,
+      ),
+      ...paid,
+    };
   } catch (error) {
     console.error("Fatal error in getValidatorPayments:", error.message);
     throw error; // Rethrow for caller handling
