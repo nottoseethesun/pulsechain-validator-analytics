@@ -23,14 +23,14 @@
  * api-keys` in a clone. While a clone holds the key store's files in its
  * top folder, where no program reads them now, every run stops, with exit
  * code 1, and names the program that moves them
- * (`../../lib/files-left-in-clone.js`).
+ * (`../../tools/migration/files-left-in-clone.js`).
  */
 
 import { fileURLToPath } from "node:url";
 import { runKeyManager } from "crypto-price-fetchers/api-key-store";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
-import { leftInCloneProblem } from "../../lib/files-left-in-clone.js";
+import { leftInCloneProblem } from "../../tools/migration/files-left-in-clone.js";
 import { ownFolder } from "../../lib/own-folder.js";
 
 /** The clone's top folder, or the installed package's, two above this one. */

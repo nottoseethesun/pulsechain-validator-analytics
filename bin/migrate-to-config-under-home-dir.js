@@ -7,11 +7,11 @@
  * @module bin/migrate-to-config-under-home-dir
  *
  * What: each command that would read a file left in the clone stops, and
- * names this program (`../lib/files-left-in-clone.js`). It moves each
- * such file to the same path in the folder of the user's own files
- * (`../lib/own-folder.js`), and prints each move; when any file is there
- * already, it moves none, and names each, for the user to keep the one
- * wanted.
+ * names this program (`../tools/migration/files-left-in-clone.js`). It
+ * moves each such file to the same path in the folder of the user's own
+ * files (`../lib/own-folder.js`), and prints each move; when any file is
+ * there already, it moves none, and names each, for the user to keep the
+ * one wanted.
  *
  * Fit: only a clone has such files, so the package on npm does not ship
  * this program.
@@ -24,7 +24,7 @@ import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
 import {
   CLONE_FILES,
   moveFilesLeftInClone,
-} from "../lib/files-left-in-clone.js";
+} from "../tools/migration/files-left-in-clone.js";
 import { ownFolder } from "../lib/own-folder.js";
 
 /** The clone's top folder, one above this one. */

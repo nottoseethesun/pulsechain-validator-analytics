@@ -31,7 +31,7 @@ import { Command, InvalidArgumentError } from "commander";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import { isHttpUrl } from "crypto-price-fetchers/lib/http-url";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
-import { leftInCloneProblem } from "../lib/files-left-in-clone.js";
+import { leftInCloneProblem } from "../tools/migration/files-left-in-clone.js";
 import { ownFolder, ownSettingsFile } from "../lib/own-folder.js";
 import {
   VALIDATOR_IDS_DESCRIPTION,
@@ -129,10 +129,10 @@ function buildCommand(defaultBeaconUrl) {
  * The command line and its settings: --beacon-url defaults to the beacon
  * node's api the settings name, and a lookup takes the settings' time
  * limit. When config.json cannot be taken, or a config.json is left in
- * the clone's folders (`../lib/files-left-in-clone.js`), the shipped
- * defaults stand in, and a hook before the action stops the run, with
- * exit code 1 and every problem listed: --help still prints the help, and
- * a mistake in an option is still named first.
+ * the clone's folders (`../tools/migration/files-left-in-clone.js`),
+ * the shipped defaults stand in, and a hook before the action stops the
+ * run, with exit code 1 and every problem listed: --help still prints
+ * the help, and a mistake in an option is still named first.
  *
  * @param {{beacon_url: string, request_timeout_ms: number}} shipped - The shipped defaults (`readShippedSettings`)
  * @returns {{command: import('commander').Command, settings: {beacon_url: string, request_timeout_ms: number}}} The command, without its action, and the settings

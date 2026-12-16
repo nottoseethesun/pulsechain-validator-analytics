@@ -60,9 +60,9 @@ const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
 /**
  * Runs a tool's start file with `--help` as a checkout runs it after
  * `npm ci` in the tool's folder alone: from a copy of the start file in the
- * `bin/end-user/` of a temp folder, beside links to the tool's folder and to
- * `lib/`, the code both tools share, with no packages of the top folder's
- * to resolve from. `--preserve-symlinks` keeps the links' paths, so the
+ * `bin/end-user/` of a temp folder, beside links to the tool's folder, to
+ * `lib/`, the code both tools share, and to `tools/`, whose migration's
+ * code they import, with no packages of the top folder's to resolve from. `--preserve-symlinks` keeps the links' paths, so the
  * tool's modules look for packages in the tool's folder, through the link,
  * and in no folder of the repo. The tool reads none of the owner's
  * settings files (`NO_OWN_SETTINGS`).
@@ -73,7 +73,11 @@ const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
  */
 function helpWithToolPackagesOnly(startFile, toolFolder) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "pva-start-file-"));
-  const links = [path.join(top, toolFolder), path.join(top, "lib")];
+  const links = [
+    path.join(top, toolFolder),
+    path.join(top, "lib"),
+    path.join(top, "tools"),
+  ];
   try {
     fs.writeFileSync(path.join(top, "package.json"), '{"type":"module"}\n');
     fs.mkdirSync(path.join(top, "bin", "end-user"), { recursive: true });
@@ -83,6 +87,7 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
     );
     fs.symlinkSync(path.join(REPO_TOP, toolFolder), links[0], "dir");
     fs.symlinkSync(path.join(REPO_TOP, "lib"), links[1], "dir");
+    fs.symlinkSync(path.join(REPO_TOP, "tools"), links[2], "dir");
     return spawnSync(
       process.execPath,
       [
@@ -136,11 +141,12 @@ function showsDefault(help, value) {
  * Runs a copy of the address lookup with settings files of the test's
  * own. The lookup reads its shipped defaults beside its own files, files
  * of the repo, so the copy is its code, package.json and committed
- * config-example.json, in a temp folder, beside a link to `lib/`, with a
- * link to its `node_modules`, and a `config-example.json` given written
- * into it. A `config.json` given is written into a folder of the user's
- * own files of the run's own, in the temp folder, which `XDG_CONFIG_HOME`
- * names, so no file of the owner's is read.
+ * config-example.json, in a temp folder, beside links to `lib/` and
+ * `tools/`, with a link to its `node_modules`, and a
+ * `config-example.json` given written into it. A `config.json` given is
+ * written into a folder of the user's own files of the run's own, in the
+ * temp folder, which `XDG_CONFIG_HOME` names, so no file of the owner's
+ * is read.
  *
  * @param {{"config.json": (string|undefined), "config-example.json": (string|undefined)}} files - The text of each settings file to write, by name
  * @param {string[]} args - The arguments
@@ -150,7 +156,11 @@ function runLookupCopy(files, args) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "pva-lookup-"));
   const copy = path.join(top, "fetch-execution-address");
   const configHome = path.join(top, "config-home");
-  const links = [path.join(copy, "node_modules"), path.join(top, "lib")];
+  const links = [
+    path.join(copy, "node_modules"),
+    path.join(top, "lib"),
+    path.join(top, "tools"),
+  ];
   try {
     fs.mkdirSync(copy);
     for (const file of fs.readdirSync(LOOKUP_FOLDER)) {
@@ -170,6 +180,7 @@ function runLookupCopy(files, args) {
     );
     fs.symlinkSync(path.join(LOOKUP_FOLDER, "node_modules"), links[0], "dir");
     fs.symlinkSync(path.join(REPO_TOP, "lib"), links[1], "dir");
+    fs.symlinkSync(path.join(REPO_TOP, "tools"), links[2], "dir");
     const ended = spawnSync(
       process.execPath,
       [path.join(copy, "fetch-execution-address.js"), ...args],

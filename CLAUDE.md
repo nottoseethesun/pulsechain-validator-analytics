@@ -45,7 +45,10 @@ file for each tool, `fetch-execution-address.js` and
 manager. Any other program goes anywhere under `bin/` but there: `bin/`
 itself holds `unlock-api-keys.sh`, which a terminal sources rather than
 runs. Each tool's code and packages stay in
-its own folder. A user's settings and keys are in the folder of the user's
+its own folder. Code that serves only a one-time migration, such as the
+move of a clone's files of the user's, is in `tools/migration/`, never
+in `lib/`, whose code lasts (the owner's rule of 2026-12-16). A user's
+settings and keys are in the folder of the user's
 own files, `pulsechain-validator-analytics/` in `~/.config`, or in the
 folder `XDG_CONFIG_HOME` names by its full path, for a clone and an
 installed package alike, never in the repo's or the package's folders

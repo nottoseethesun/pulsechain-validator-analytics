@@ -274,9 +274,9 @@ describe("the package on npm", () => {
       [
         "fetch-execution-address/fetch-execution-address.js",
         "get-validator-payments/index.js",
-        "lib/files-left-in-clone.js",
         "lib/own-folder.js",
         "lib/validator-ids.js",
+        "tools/migration/files-left-in-clone.js",
       ],
     );
   });

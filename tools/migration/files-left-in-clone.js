@@ -3,7 +3,7 @@
  * where no program reads them now: each command that would read one stops
  * while it is left there, and `bin/migrate-to-config-under-home-dir.js`
  * moves them to the folder of the user's own files.
- * @module lib/files-left-in-clone
+ * @module tools/migration/files-left-in-clone
  *
  * What: a clone of an earlier version kept the user's files beside the
  * shipped defaults: the key store's `config.json` and `api-keys.json` at
@@ -22,8 +22,10 @@
  *
  * Fit: the address lookup's and the payments calculator's command lines
  * and the key manager's start file stop on `leftInCloneProblem`, and the
- * migrate program runs `moveFilesLeftInClone`. This file, as all of
- * `lib/`, imports no package.
+ * migrate program runs `moveFilesLeftInClone`. It serves a one-time
+ * migration, so it is in `tools/migration/`, apart from `lib/`, whose
+ * code lasts. It imports no package, as `lib/`'s files do, so a tool of a
+ * clone runs with the packages its own folder installs.
  */
 
 import fs from "node:fs";

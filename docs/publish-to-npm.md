@@ -121,9 +121,9 @@ path, and `docs/` as a folder:
   "get-validator-payments/fetch-validator-payments.js",
   "get-validator-payments/index.js",
   "get-validator-payments/local-time.js",
-  "lib/files-left-in-clone.js",
   "lib/own-folder.js",
-  "lib/validator-ids.js"
+  "lib/validator-ids.js",
+  "tools/migration/files-left-in-clone.js"
 ]
 ```
 

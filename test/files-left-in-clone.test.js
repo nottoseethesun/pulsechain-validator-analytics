@@ -1,8 +1,9 @@
 /**
  * Tests of the files of a user's that a clone kept in its own folders
- * (`lib/files-left-in-clone.js`): finding them, the problem that stops a
- * command that would read one, and their move to the folder of the
- * user's own files, which `bin/migrate-to-config-under-home-dir.js` runs.
+ * (`tools/migration/files-left-in-clone.js`): finding them, the problem
+ * that stops a command that would read one, and their move to the folder
+ * of the user's own files, which `bin/migrate-to-config-under-home-dir.js`
+ * runs.
  * The functions are handed a clone and a folder of the user's own files
  * of each test's own, in a temp folder, so no test finds or moves a file
  * of the repo's. The commands' stops are run through the run helper,
@@ -21,7 +22,7 @@ import {
   filesLeftInClone,
   leftInCloneProblem,
   moveFilesLeftInClone,
-} from "../lib/files-left-in-clone.js";
+} from "../tools/migration/files-left-in-clone.js";
 import { noOwnSettings, repoTop, run } from "./helpers/command-line-run.js";
 
 /** The program the problem names, which moves the files. */

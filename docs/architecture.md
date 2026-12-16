@@ -87,9 +87,11 @@ where no program reads them now: each tool's `config.json` beside its
 shipped defaults, so a command that would read one of them stops, with
 exit code 1, naming the file and `bin/migrate-to-config-under-home-dir.js`,
 which moves each to the same path in the folder of the user's own files,
-or none, when any is there already (`lib/files-left-in-clone.js`). The
-tools stop as on a refused `config.json`, so `--help` still prints; the
-key manager stops every run.
+or none, when any is there already. The tools stop as on a refused
+`config.json`, so `--help` still prints; the key manager stops every run.
+The code that finds the files, words the stop and moves them serves this
+one-time migration, so it is in `tools/migration/files-left-in-clone.js`,
+apart from `lib/`; as `lib/`'s code does, it imports no package.
 
 ---
 

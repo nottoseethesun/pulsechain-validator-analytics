@@ -16,9 +16,10 @@
  * writes them into a temp folder of the test's own, laid out as the folder
  * of the user's own files, and gives the `XDG_CONFIG_HOME` that names it.
  * A command stops while a file of a user's is left in the clone's folders
- * (`lib/files-left-in-clone.js`), so each run is also handed the tests'
- * preload that hides those files (`clone-files-hidden-preload.js`), which
- * a clone of the owner's may hold.
+ * (`tools/migration/files-left-in-clone.js`), so each run is also handed
+ * the tests' preload that hides those files
+ * (`clone-files-hidden-preload.js`), which a clone of the owner's may
+ * hold.
  */
 
 import { execFile } from "node:child_process";

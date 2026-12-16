@@ -40,7 +40,7 @@ import {
   validatorIdsParser,
 } from "../lib/validator-ids.js";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
-import { leftInCloneProblem } from "../lib/files-left-in-clone.js";
+import { leftInCloneProblem } from "../tools/migration/files-left-in-clone.js";
 import { ownFolder, ownSettingsFile } from "../lib/own-folder.js";
 import {
   getValidatorPayments,
