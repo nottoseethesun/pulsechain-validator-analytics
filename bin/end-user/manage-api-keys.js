@@ -20,19 +20,36 @@
  * home folder (`../../lib/own-folder.js`), which an update of the
  * installed package leaves as it is. Its help and messages name the
  * package's command where the package is installed, and `npm run
- * api-keys` in a clone.
+ * api-keys` in a clone. While a clone holds the key store's files in its
+ * top folder, where no program reads them now, every run stops, with exit
+ * code 1, and names the program that moves them
+ * (`../../lib/files-left-in-clone.js`).
  */
 
 import { fileURLToPath } from "node:url";
 import { runKeyManager } from "crypto-price-fetchers/api-key-store";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+import { leftInCloneProblem } from "../../lib/files-left-in-clone.js";
 import { ownFolder } from "../../lib/own-folder.js";
+
+/** The clone's top folder, or the installed package's, two above this one. */
+const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
+
+/** The key store's files of a user's that a clone kept at its top. */
+const LEFT_IN_CLONE = Object.freeze(["config.json", "api-keys.json"]);
 
 endQuietlyWhenOutputCloses();
 
-process.exitCode = await runKeyManager(process.argv, {
-  projectTop: fileURLToPath(new URL("../..", import.meta.url)),
-  ownFolder: ownFolder(settingsFolder),
-  command: "pulsechain-validator-analytics-api-keys",
-});
+const own = ownFolder(settingsFolder);
+const left = leftInCloneProblem(PROJECT_TOP, LEFT_IN_CLONE, own);
+if (left === null) {
+  process.exitCode = await runKeyManager(process.argv, {
+    projectTop: PROJECT_TOP,
+    ownFolder: own,
+    command: "pulsechain-validator-analytics-api-keys",
+  });
+} else {
+  console.error(`Error: ${left}`);
+  process.exitCode = 1;
+}

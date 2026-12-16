@@ -32,6 +32,7 @@
  * file `./fetch-validator-payments.js` for more detail.
  */
 
+import { fileURLToPath } from "node:url";
 import { Command, InvalidArgumentError } from "commander";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import {
@@ -39,7 +40,8 @@ import {
   validatorIdsParser,
 } from "../lib/validator-ids.js";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
-import { ownSettingsFile } from "../lib/own-folder.js";
+import { leftInCloneProblem } from "../lib/files-left-in-clone.js";
+import { ownFolder, ownSettingsFile } from "../lib/own-folder.js";
 import {
   getValidatorPayments,
   readConfig,
@@ -50,6 +52,12 @@ import {
   timeZoneNamed,
   wallClockSeconds,
 } from "./local-time.js";
+
+/** The clone's top folder, or the installed package's, one above this one. */
+const PROJECT_TOP = fileURLToPath(new URL("..", import.meta.url));
+
+/** The file of a user's that a clone kept for the calculator, by its path from the clone's top folder. */
+const LEFT_IN_CLONE = Object.freeze(["get-validator-payments/config.json"]);
 
 /**
  * What the help says after the options.
@@ -255,6 +263,12 @@ await buildCommand()
     // totals have reached the reader
     process.exitCode = 1;
     try {
+      const left = leftInCloneProblem(
+        PROJECT_TOP,
+        LEFT_IN_CLONE,
+        ownFolder(settingsFolder),
+      );
+      if (left !== null) throw new Error(left);
       const config = readConfig();
       const period = periodOf(command, {
         start,

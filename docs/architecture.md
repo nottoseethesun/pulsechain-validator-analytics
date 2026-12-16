@@ -80,6 +80,17 @@ hands it from its own packages: `lib/`, the code both tools share,
 imports no package, so a tool of a clone runs with the packages its own
 folder installs.
 
+A clone of an earlier version kept the user's files in its own folders,
+where no program reads them now: each tool's `config.json` beside its
+`config-example.json`, and the key store's `config.json` and
+`api-keys.json` at the top. Updated, such a clone would run on the
+shipped defaults, so a command that would read one of them stops, with
+exit code 1, naming the file and `bin/migrate-to-config-under-home-dir.js`,
+which moves each to the same path in the folder of the user's own files,
+or none, when any is there already (`lib/files-left-in-clone.js`). The
+tools stop as on a refused `config.json`, so `--help` still prints; the
+key manager stops every run.
+
 ---
 
 ## The Execution Address

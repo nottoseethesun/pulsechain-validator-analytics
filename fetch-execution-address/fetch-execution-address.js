@@ -26,11 +26,13 @@
  * key, so it scans no slots.
  */
 
+import { fileURLToPath } from "node:url";
 import { Command, InvalidArgumentError } from "commander";
 import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-output";
 import { isHttpUrl } from "crypto-price-fetchers/lib/http-url";
 import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
-import { ownSettingsFile } from "../lib/own-folder.js";
+import { leftInCloneProblem } from "../lib/files-left-in-clone.js";
+import { ownFolder, ownSettingsFile } from "../lib/own-folder.js";
 import {
   VALIDATOR_IDS_DESCRIPTION,
   validatorIdsParser,
@@ -40,6 +42,12 @@ import {
   readSettings,
   readShippedSettings,
 } from "./execution-address.js";
+
+/** The clone's top folder, or the installed package's, one above this one. */
+const PROJECT_TOP = fileURLToPath(new URL("..", import.meta.url));
+
+/** The file of a user's that a clone kept for the lookup, by its path from the clone's top folder. */
+const LEFT_IN_CLONE = Object.freeze(["fetch-execution-address/config.json"]);
 
 /**
  * What the help says after the options.
@@ -120,16 +128,23 @@ function buildCommand(defaultBeaconUrl) {
 /**
  * The command line and its settings: --beacon-url defaults to the beacon
  * node's api the settings name, and a lookup takes the settings' time
- * limit. When config.json cannot be taken, the shipped defaults stand in,
- * and a hook before the action stops the run, with exit code 1 and every
- * problem of config.json listed: --help still prints the help, and a
- * mistake in an option is still named first.
+ * limit. When config.json cannot be taken, or a config.json is left in
+ * the clone's folders (`../lib/files-left-in-clone.js`), the shipped
+ * defaults stand in, and a hook before the action stops the run, with
+ * exit code 1 and every problem listed: --help still prints the help, and
+ * a mistake in an option is still named first.
  *
  * @param {{beacon_url: string, request_timeout_ms: number}} shipped - The shipped defaults (`readShippedSettings`)
  * @returns {{command: import('commander').Command, settings: {beacon_url: string, request_timeout_ms: number}}} The command, without its action, and the settings
  */
 function lookupCommand(shipped) {
   try {
+    const left = leftInCloneProblem(
+      PROJECT_TOP,
+      LEFT_IN_CLONE,
+      ownFolder(settingsFolder),
+    );
+    if (left !== null) throw new Error(left);
     const settings = readSettings(shipped);
     return { command: buildCommand(settings.beacon_url), settings };
   } catch (error) {

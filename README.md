@@ -295,8 +295,8 @@ Your settings and keys are in the folder of your own files, apart from
 the code ([Configure](#configure)), so an update leaves them as they
 are; a newer version may change the shipped defaults in a
 `config-example.json`, which any setting of yours stays laid over.
-[Configure](#configure) says where a `config.json` kept in a clone's
-folders goes.
+[Configure](#configure) gives the command that moves a file of yours
+kept in a clone's folders there.
 
 ---
 
@@ -573,15 +573,15 @@ full path.
 | `api-keys.json` | Those keys, encrypted, which the key manager writes ([Api Keys](#api-keys)) |
 
 No program reads a `config.json` or an `api-keys.json` in the repo's
-folders, nor in the package's. One kept in a clone, beside a
-`config-example.json`, is read once it is moved to the same place in the
-folder of your own files, here the payments calculator's, from the
-repo's top folder, with the folder in `~/.config`, where it is unless
-you set `XDG_CONFIG_HOME`:
+folders, nor in the package's. While a clone holds one, beside a
+`config-example.json`, the command that would read it stops, with exit
+code 1, and names it. This program, run in the clone's top folder,
+moves each such file to the same place in the folder of your own files,
+making the folders it lies in, or none, naming each, when one is there
+already:
 
 ```bash
-mkdir -p ~/.config/pulsechain-validator-analytics/get-validator-payments
-mv get-validator-payments/config.json ~/.config/pulsechain-validator-analytics/get-validator-payments/config.json
+node bin/migrate-to-config-under-home-dir.js
 ```
 
 A setting in a tool's `config.json` takes the place of the same one in

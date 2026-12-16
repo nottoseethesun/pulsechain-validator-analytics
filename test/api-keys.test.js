@@ -22,6 +22,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readNeededKeys, SERVICES } from "crypto-price-fetchers/api-key-store";
+import { cloneFilesHidden } from "./helpers/command-line-run.js";
 
 /** The repo's top folder. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
@@ -59,6 +60,7 @@ describe("the api keys", () => {
     try {
       const env = {
         ...process.env,
+        ...cloneFilesHidden(),
         API_KEYS_FILE_PATH: path.join(folder, "api-keys.json"),
         PROJECT_CONFIG_FILE_PATH: path.join(folder, "config.json"),
       };
@@ -85,7 +87,11 @@ describe("the api keys", () => {
     );
     try {
       const own = path.join(folder, "pulsechain-validator-analytics");
-      const env = { ...process.env, XDG_CONFIG_HOME: folder };
+      const env = {
+        ...process.env,
+        ...cloneFilesHidden(),
+        XDG_CONFIG_HOME: folder,
+      };
       delete env.API_KEYS_FILE_PATH;
       delete env.PROJECT_CONFIG_FILE_PATH;
       const manager = path.join(

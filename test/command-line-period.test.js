@@ -33,6 +33,7 @@ import {
 } from "./helpers/payments-chain.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
 import {
+  cloneFilesHidden,
   ownSettingsIn,
   repoTop,
   run,
@@ -270,7 +271,7 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
         ],
         {
           cwd: folder,
-          env: { ...process.env, ...own },
+          env: { ...process.env, ...cloneFilesHidden(), ...own },
           stdio: ["ignore", "pipe", "ignore"],
         },
       );

@@ -32,7 +32,6 @@ import {
   helpOf,
   helpProblems,
 } from "crypto-price-fetchers/lib/command-line-help";
-import { STAND_IN_SETTINGS_PRELOAD } from "crypto-price-fetchers/lib/stand-in-settings";
 import { noOwnSettings } from "./helpers/command-line-run.js";
 
 /** The repo's top folder. */
@@ -41,13 +40,11 @@ const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 /**
  * What each command line's help runs with: a folder of the user's own
  * files of the tests' own, whose settings files crypto-price-fetchers'
- * preload of stand-in settings hands it empty (`noOwnSettings`), so a
- * help reads none of the owner's.
+ * preload of stand-in settings hands it empty, with the files of a user's
+ * a clone kept hidden (`noOwnSettings`), so a help reads none of the
+ * owner's.
  */
-const NO_OWN_SETTINGS = Object.freeze({
-  NODE_OPTIONS: `--import=${STAND_IN_SETTINGS_PRELOAD}`,
-  ...noOwnSettings(),
-});
+const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
 
 /** crypto-price-fetchers' bins, by name, each with the file it runs, from its package.json. */
 const DEPENDENCY_BINS = Object.freeze(
@@ -82,6 +79,7 @@ const COMMAND_LINES = Object.freeze(
     { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
     { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
     { file: "bin/build-pages-site.js", command: [] },
+    { file: "bin/migrate-to-config-under-home-dir.js", command: [] },
     { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
     { file: DEPENDENCY_BINS["run-actionlint"], command: [] },
     { file: DEPENDENCY_BINS["run-zizmor"], command: [] },
