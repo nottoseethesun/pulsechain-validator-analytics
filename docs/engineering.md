@@ -6,7 +6,9 @@ the website that hosts the repo. For how the tools work, see
 [`docs/architecture.md`](architecture.md); for every command, those the
 repo's `package.json` files give npm, the package manager of Node, the
 program that runs JavaScript outside a browser, to run and those run with
-`node` or `source`, see [`docs/project-commands.md`](project-commands.md).
+`node` or `source`, see [`docs/project-commands.md`](project-commands.md);
+for the package the repo publishes on npm, the steps of a release and
+the package's system test, see [`docs/publish-to-npm.md`](publish-to-npm.md).
 
 The repo follows the coding standards of LP Ranger, the owner's bot that
 manages his 9mm V3 liquidity positions: its `CLAUDE.md` and
@@ -183,7 +185,10 @@ table's fourth and fifth rows explain:
 The lint covers both tools, whose imports resolve once their own packages
 are installed. husky, a package that runs scripts at git's hooks, runs
 `npm run lint` before each commit (`.husky/pre-commit`); this repo's
-`prepare` script installs the hook at `npm install`. `npm run format` or
+`prelint` script installs the hook each time `npm run lint` runs, so it
+is in place once `npm run lint` or `npm run check` has run. It is in
+`prelint` rather than in `prepare`, which npm runs each time it packs the
+repo ([Its Fields](publish-to-npm.md#its-fields)). `npm run format` or
 `npm run lint:fix` fixes formatting. No rule is ever switched off in a
 file, no file is left out of the lint, and a file over 500 lines is split,
 not excused.
@@ -194,28 +199,35 @@ not excused.
 
 The tests are in `test/`, on Node's test runner. They ask nothing outside
 the computer: the tools run against a stand-in beacon node and rpc
-endpoint, served on a local port.
+endpoint, served on a local port. The one test that asks services
+outside the computer, `lxd-package.test.js`, the system test of the
+package on npm, is in `test/system/`, which the pattern `npm test` and
+`npm run test:coverage` run, `test/*.test.js`, leaves out: it runs only
+when asked, with `npm run test:lxd`, and never in the gate
+([The System Test of the Package](publish-to-npm.md#the-system-test-of-the-package)).
 
 | Test | What it covers |
 | ---- | -------------- |
 | `execution-address.test.js` | Reading an address from withdrawal credentials of the 0x01 or 0x02 kind, in EIP-55's mixed case, none from those of the 0x00 kind, and the lookup, by index or public key, an error in place of an address, a beacon node that does not answer within the time limit given among them; and the lookup's settings: the shipped defaults, which name PulseChain's own beacon api and 30 seconds for a lookup, a `config.json` laid over them or missing, and shipped defaults that leave a setting out, or a `config.json` with a key no setting has or a value of the wrong kind, refused. |
 | `validator-payments.test.js` | The payments calculator: withdrawals by address in EIP-55's mixed case, a partial withdrawal of the size PulseChain pays today counted in full with the settings shipped, and a full exit, the withdrawal at or after the validator's withdrawable epoch, counted only above the stake, none when penalties left less; tips by fee recipient, a legacy transaction's among them; validators by index or public key, a slot with no block, a request tried again, the genesis time among them, after the waits `retry_delay_ms` sets, an answer whose body does not come in time given up on, a proposed block asked for again, the slot's withdrawals still counted once, a run that fails on a block or receipt it cannot read, a proposed block and a receipt each asked for five times, a proposed block whose six receipts each fail once read with each receipt asked again by itself, and its refusals of a validator it cannot find and of none. |
 | `validator-payments-period.test.js` | The period the payments calculator counts, from its first second to its last, in seconds since 1970, each block in the period in which it was finalized: the genesis time, the chain's newest block, the finality of the states at the slot before the period and at its last, and the validator asked first, then the slot of each hour from the period's first second to its last; a slot at the period's first second and one at its last counted, and neither when the period starts a second later and ends a second sooner; a slot a second after the period left out; a period that starts before genesis counted from genesis's block, no state before it asked for; with finality two slots behind, the blocks of the two hours before the day, finalized in it, counted, and those of its last two hours left to the next day; the result's `periodOver` and `blocksCounted`, the first and last slots of the range counted with their times in UTC, given even when those slots hold no block; a period not yet over counted only to the blocks finalized so far, no slot after them asked for, the run saying so before the scan, above the totals and in its result, `periodOver` false; none counted, and none asked for, when no block was finalized in the period, `blocksCounted` null, and when none was so far in one not yet over; a first or last second that is no whole number of seconds, a date among them, a period that holds no slot, and one that has not begun on the chain, before a state's finality or a validator is asked, refused; and a run that fails when a state's finality cannot be read after every attempt, and at once, after one request, when the node does not keep the state. |
-| `validator-payments-config.test.js` | The payments calculator's settings, `readConfig`: a config.json that holds to its schema read, each setting it leaves out taken from the shipped defaults, the shipped defaults alone when there is none, shipped defaults that leave a setting out or are missing refused, one with a key no setting has or a value of the wrong kind refused, listing every problem, a time limit or a wait Node's timers cannot keep refused, a `timezone` named in full, in any letter case, UTC or null read and any other, an abbreviation such as EST among them, refused, and the settings shipped, held to PulseChain's slot length, epoch length and stake. |
+| `validator-payments-config.test.js` | The payments calculator's settings, `readConfig`: a config.json that holds to its schema read, each setting it leaves out taken from the shipped defaults, the shipped defaults alone when there is none, shipped defaults that leave a setting out or are missing refused, one with a key no setting has or a value of the wrong kind refused, listing every problem, each naming the file read as it was given, a time limit or a wait Node's timers cannot keep refused, a `timezone` named in full, in any letter case, UTC or null read and any other, an abbreviation such as EST among them, refused, and the settings shipped, held to PulseChain's slot length, epoch length and stake. |
 | `validator-payments-amounts.test.js` | The payments calculator's amounts, added up as BigInt and written as exact decimal PLS: a full exit's payment above the stake, from an amount in gwei above 2^53, and two partial withdrawals of 0.1 and 0.2 PLS that make 0.3. |
 | `validator-payments-retries.test.js` | The payments calculator's retries, through the seam of `retry`, a wait and printers of the test's own: a wait, and the words that it tries again, only when another attempt follows, and the answer of the attempt that succeeds. |
 | `local-time.test.js` | How the payments calculator's command line reads a moment in a time zone (`get-validator-payments/local-time.js`): a date and a time written `YYYY-MM-DD HH:MM:SS` on the 24-hour clock, with any other way of writing them, a time past 23:59:59 and a day the calendar does not have refused; a time zone named in full, in any letter case, an older name among them, or UTC, with an abbreviation such as EST, an offset and a name that is no zone refused; the computer's time zone, from TZ, and none when Node cannot read it, from a TZ that names no zone or one set empty; and the moment of a date and time in a zone, with the offset the zone had then, to the second, none for a time its clocks skip and two for one they show twice. |
 | `command-lines.test.js` | Both command lines, run as their owner runs them, with the owner's settings files handed to them empty through crypto-price-fetchers' preload of stand-in settings: their help, the address lookup's, from a copy of it, with the beacon api of the copy's `config-example.json`, one of the test's own, as `--beacon-url`'s default, their output, the payments calculator's JSON with whether the period is over and the blocks counted among it, their refusals and their exit codes, the payments calculator's help naming the computer's time zone, a `--beacon-url` that is no http or https url, a copy of the address lookup in a temp folder run with a refused `config.json`, whose help shows the copy's shipped default and whose other runs stop, with one whose beacon api takes the shipped one's place, with one whose `request_timeout_ms` of 200 ends its wait for a beacon api that never answers, the error printed in the validator's place, and with shipped defaults that leave the beacon api out, which stop every run, and a payments `config.json` with a `gwei_to_pls` of "abc" or of no power of ten, a `concurrency` of "two", or several problems at once among the refusals; and each start file in `bin/end-user/` run with only the packages `npm ci` installs in its tool's folder, from a temp folder that holds a copy of it beside links to that folder and to `lib/`, the code both tools share. |
 | `command-line-period.test.js` | The payments calculator's command line, run as its owner runs it, and its period: `--start` and `--end` read in the computer's time zone, from TZ, in the one `--tz` names, in any letter case, or in `timezone` of `config.json`, whose place `--tz` takes, and the period printed in that zone and in UTC; an abbreviation such as EST refused as `--tz` and as `timezone`; a computer whose time zone Node cannot read, from a TZ that names no zone or one set empty, stopping a run that names none; a day the calendar does not have, a date typed without its time, as a shell passes a date and time typed without quotes, a time the zone's clocks skip or show twice, and a `--start` after `--end`, refused, naming the option, before anything is asked; and a run whose output's reader stops reading, as `head` does, ending with exit code 1. |
 | `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a pipe closed before it is written, which must end with exit code 0 and nothing on stderr, each run with the owner's settings files handed to it empty: the two tools', the key manager's, that of the builder of the site on GitHub Pages, `bin/unlock-api-keys.sh`'s, run with bash, and those of the bins of crypto-price-fetchers the npm targets run, `run-actionlint` and `run-zizmor`, each with its options, examples and exit codes, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/command-line-help`); and that its list holds every command line the repo runs, every bin of crypto-price-fetchers among them. |
-| `run-programmatically.test.js` | The examples of `docs/run-programmatically.md`, which the README's Run Programmatically links: each use one block of JavaScript, which imports from the clone only modules it holds and only the names they export; and each example run as pasted, in a temp folder that holds a link to the repo as the clone, against the stand-in: the execution addresses, in EIP-55's form, and `NOT_SET`'s words for withdrawal credentials of the 0x00 kind, from the beacon api of the address lookup's `config.json`; the totals of 1 January 2026 in UTC, both ends counted, with the period over and the blocks counted; and New York's 2026, with its blocks counted, with a payment at midnight UTC on 1 January 2027, 19:00 in New York, counted and one at midnight UTC on 1 January 2026 not. |
+| `npm-package.test.js` | The package on npm ([The Package](publish-to-npm.md#the-package)): its name, the repo's, and its repository on GitHub, no `private`, no `bin` or `main`, and no script npm runs as it installs or packs it, husky's hook installed by `prelint`; its exports, the address lookup's module, the payments calculator's and the reading of a date and time in a time zone, each imported by the package's own name as the repo's own module; and what `npm pack --dry-run` lists: those modules, the shipped settings they read, `LICENSE`, the README and `package.json`, and nothing else, each a file git keeps, every file of the repo's own they import among them, and no package imported but those `dependencies` names; and the check the system test makes of an installed package, made of the repo linked as the package in a temp project's `node_modules`: each module it exports imported by the package's name and run, with the beacon api of the settings it ships. |
+| `run-programmatically.test.js` | The examples of `docs/run-programmatically.md`, which the README's Run Programmatically links: its install, which installs the package by its name after an override of ws equal to the repo's own; each use one block of JavaScript, which imports only from the package, only the subpaths its `exports` names and only the names those modules export; and each example run as pasted, in a temp folder whose `node_modules` holds the package as a link to the repo, against the stand-in: the execution addresses, in EIP-55's form, and `NOT_SET`'s words for withdrawal credentials of the 0x00 kind, from the beacon api of the address lookup's `config.json`; the totals of 1 January 2026 in UTC, both ends counted, with the period over and the blocks counted; and New York's 2026, with its blocks counted, with a payment at midnight UTC on 1 January 2027, 19:00 in New York, counted and one at midnight UTC on 1 January 2026 not. |
 | `api-keys.test.js` | The keys `config-example.json` lists, none today, read with no `config.json` of the owner's, the key manager, which saves and lists the api keys, and the copy of `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal ([The Unlock Script](#the-unlock-script)). |
-| `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in this doc or `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, and a `config-example.json` beside every one the `.gitignore` names. |
+| `repo-checks.test.js` | The repo's tracked files, by crypto-price-fetchers' checks (`crypto-price-fetchers/lib/repo-checks`): every EVM address in EIP-55's form, every npm target named in `docs/project-commands.md`, every test file and helper named in this doc or `CLAUDE.md`, every link in a doc pointing at a file, folder or heading the repo keeps, and every path in a code span that starts at the doc's own folder, at a file or folder it keeps, no committed `config.json`, a `config-example.json` beside every one the `.gitignore` names, and a README within the 65,536 characters of it that npm's registry keeps and the package's page on npm shows. |
 | `readme-banner-caption.test.js` | The README's banner: the caption beneath the image is the image's alt text word for word, in two paragraphs, and the paragraph after the caption is a link, whose words begin "Listen to the caption in Sindarin,", to the repo's site on GitHub Pages ([The Listening Page](#the-listening-page)). |
 | `pages-site.test.js` | The site on GitHub Pages ([The Listening Page](#the-listening-page)): the README's banner as the builder reads it, a paragraph written over several lines and a colon within the Sindarin among its cases, and a README with no banner, a caption that is not two paragraphs in italics, a second paragraph that does not introduce its Sindarin, or no link beneath the caption refused; a page's values written in place of their names, with the characters HTML reads as markup written as text, and a page that asks for a value the site has not, or has no place for one, refused; the site built from this repo, its page and the reading's audio file and no other, one player with its controls that plays nothing by itself, the audio file as the repo keeps it, the README's caption on the page, its Sindarin marked as Sindarin and named as the words of what the player plays, a second build over the first, and a folder that holds another file refused; and the builder's command line, its files printed with exit code 0, and exit code 1 for such a folder and for no folder named. |
 | `dependencies.test.js` | crypto-price-fetchers installed from npm by the same range of its versions, from 2.2.0, by the top package and each tool's, each lockfile installing 2.2.0 or later; every dependency in each `package.json`, and every package each lockfile holds, from npm's registry, none from git or a url; no package with an install script, and no `allowScripts`; and the repo's licence, the Apache License, version 2.0, named alike in each `package.json`, each lockfile, the README and `LICENSE`. |
 
-`test/helpers/` holds the stand-ins:
+`test/helpers/` holds the stand-ins, and the check of an installed
+package:
 
 - `stand-in-pulsechain.js` serves a beacon api, its genesis time, newest
   block, each state's last finalized epoch, validators and blocks, and an rpc endpoint, its execution blocks and
@@ -239,6 +251,13 @@ endpoint, served on a local port.
   preload of stand-in settings, or with settings files of the test's own
   in their place, and more of the environment, such as TZ, when a test
   gives it.
+- `installed-package.js` builds the check of an installed package that
+  the system test of the package makes in a container of LXD, and
+  `npm-package.test.js` makes of the repo: a program that imports each
+  module the package's own `package.json` exports, by the package's name,
+  and uses each with no request outside the computer, and what it prints
+  when each imports and works
+  ([The System Test of the Package](publish-to-npm.md#the-system-test-of-the-package)).
 - `known-bug.js` declares a known-bug test.
 
 `npm run test:coverage` fails below 80% of lines covered. Code written to
@@ -292,7 +311,9 @@ fails on one, as in LP Ranger. The two command lines are started by their
 paths rather than imported, so `knip.json` names them as entry points,
 with the security config and the tests. The builder of the site on GitHub
 Pages, `bin/build-pages-site.js`, is run by an npm target, and knip takes
-a file that a target of `package.json` runs as an entry point too. knip's plugin for Node's test
+a file that a target of `package.json` runs as an entry point too, and each
+module the package on npm exports, as `exports` in `package.json` names
+it. knip's plugin for Node's test
 runner, which `npm test` runs, also takes every file under `test/` as an
 entry point, so knip reports no file there: `test/helpers/known-bug.js`,
 which nothing imports while no bug is known, among them. Unused exports
@@ -323,8 +344,8 @@ installs it after setting up Node: the major version `NPM_VERSION` names
 at the top of its workflow. zizmor reports that step, of low severity, as
 a package installed outside a lockfile; the lint fails only on a finding
 of high severity ([Lint](#lint)). A newer major version of npm changes
-`NPM_VERSION` in `ci.yml`, `security-audit.yml` and `pages.yml`, and the
-docs.
+`NPM_VERSION` in `ci.yml`, `security-audit.yml`, `pages.yml` and
+`publish.yml`, and the docs.
 
 ---
 
@@ -352,9 +373,12 @@ deleted. A change takes
 
 A third workflow, `pages.yml`, deploys the repo's site on GitHub Pages on
 every push to `main`, and by hand; it is no check of a pull request
-([The Listening Page](#the-listening-page)).
+([The Listening Page](#the-listening-page)). A fourth, `publish.yml`,
+stages a version of the package on npm when the owner publishes a
+release on GitHub, and is no check of a pull request either
+([The Workflow That Stages a Version](publish-to-npm.md#the-workflow-that-stages-a-version)).
 
-The three workflows name each action they run by the commit of one of
+The four workflows name each action they run by the commit of one of
 its releases, with the release in a comment, as
 `actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0`: the
 owner of an action can move a tag, such as `v6`, to other code, while a
@@ -379,7 +403,7 @@ program.
 | 5 | Push the branch to GitHub | `git push -u origin <branch>`. CI does not run on the push of a branch; it runs on the pull request of step 6. |
 | 6 | Open the pull request, and merge it on GitHub | `gh pr create`, then `gh pr checks <number> --watch`, which waits for the five checks, then `gh pr merge <number> --merge`: never squashed, and the branch never deleted. |
 | 7 | Bring `main` here | `git checkout main`, then `git pull origin main`. |
-| 8 | Check `main`'s CI | `gh run list -b main -L 3`: the runs of the three workflows on the merge commit passed, before new work starts. |
+| 8 | Check `main`'s CI | `gh run list -b main -L 3`: the runs of `ci.yml`, `security-audit.yml` and `pages.yml` on the merge commit passed, before new work starts. |
 
 Step 2 catches a problem before it reaches anything shared. Steps 3 and 4
 catch a conflict, or a failure of the merged result, here, then put

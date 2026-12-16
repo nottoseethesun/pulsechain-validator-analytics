@@ -1,16 +1,20 @@
 /**
  * Tests of the examples of the tools' use from a program, in
  * `docs/run-programmatically.md`, which the README's section Run
- * Programmatically links: each use has one block of JavaScript, which
- * imports from the clone only modules it holds, and only the names they
- * export; and each example runs as pasted and prints what the doc says,
+ * Programmatically links: its install, which installs the package by its
+ * name after an override of ws equal to the repo's own; each use has one
+ * block of JavaScript, which imports from the package only the subpaths
+ * its `exports` names, and only the names those modules export; and each
+ * example runs as pasted and prints what the doc says,
  * against a stand-in beacon node and rpc endpoint served on this computer
  * (`helpers/stand-in-pulsechain.js`).
  * @module test/run-programmatically.test
  *
- * An example runs in a temp folder of its own, which holds a link to the
- * repo named `pulsechain-validator-analytics`, as the folder that holds a
- * clone does. The address lookup reads the `config.json` beside its code,
+ * An example runs in a temp folder of its own, whose `node_modules` holds
+ * the package, `pulsechain-validator-analytics`, as a link to the repo, so
+ * the example imports it by its name, through its `exports`, as a project
+ * that installed it from npm's registry does. The address lookup reads the
+ * `config.json` beside its code,
  * which the run is handed, naming the stand-in, through
  * crypto-price-fetchers' preload of stand-in settings, with the owner's
  * other settings files empty; the payments calculator reads the
@@ -23,7 +27,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { standInSettings } from "crypto-price-fetchers/lib/stand-in-settings";
 import { NOT_SET } from "../fetch-execution-address/execution-address.js";
@@ -39,8 +42,8 @@ import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
 /** The doc of the tools' use from a program, from the repo's top folder. */
 const DOC = "docs/run-programmatically.md";
 
-/** The folder the examples import the clone's modules from, beside them. */
-const CLONE = "./pulsechain-validator-analytics/";
+/** The package's name on npm, which the examples import its modules by. */
+const PACKAGE = "pulsechain-validator-analytics";
 
 /** The doc's sections that show no use: its contents, and the install. */
 const NOT_USES = Object.freeze(["Table of Contents", "Install"]);
@@ -94,6 +97,23 @@ function examples() {
 }
 
 /**
+ * The commands of the doc's install, each line of the one block of bash
+ * its section Install holds.
+ *
+ * @returns {string[]} Each command, as written
+ */
+function installCommands() {
+  const text = fs.readFileSync(path.join(repoTop(), DOC), "utf8");
+  const install = text
+    .split("\n## ")
+    .find((part) => part.startsWith("Install\n"));
+  assert.ok(install !== undefined, "the doc has no section Install");
+  const blocks = [...install.matchAll(/```bash\n([\s\S]*?)```/g)];
+  assert.equal(blocks.length, 1, "Install holds one block of bash");
+  return blocks[0][1].split("\n").filter((line) => line !== "");
+}
+
+/**
  * The code of the one block of a use the doc shows.
  *
  * @param {string} heading - The use's heading
@@ -106,27 +126,27 @@ function exampleCode(heading) {
 }
 
 /**
- * The imports of a block of code from the clone: each with the file it
- * names, from the repo's top folder, and the names it takes.
+ * The imports of a block of code: each with the module it names, as
+ * written, and the names it takes.
  *
  * @param {string} code - The code
- * @returns {Array<{file: string, names: string[]}>} Each import
+ * @returns {Array<{specifier: string, names: string[]}>} Each import
  */
-function cloneImports(code) {
-  return [...code.matchAll(/^import \{([^}]*)\} from "([^"]+)";$/gm)]
-    .filter(([, , specifier]) => specifier.startsWith(CLONE))
-    .map(([, names, specifier]) => ({
-      file: specifier.slice(CLONE.length),
+function namedImports(code) {
+  return [...code.matchAll(/^import \{([^}]*)\} from "([^"]+)";$/gm)].map(
+    ([, names, specifier]) => ({
+      specifier,
       names: names
         .split(",")
         .map((name) => name.trim())
         .filter((name) => name !== ""),
-    }));
+    }),
+  );
 }
 
 /**
- * Runs an example as pasted, in a temp folder that holds a link to the
- * repo as the clone, with the settings given.
+ * Runs an example as pasted, in a temp folder whose `node_modules` holds
+ * the package as a link to the repo, with the settings given.
  *
  * @param {string} heading - The use's heading
  * @param {{payments: (Object|undefined), lookup: (Object|undefined)}} settings - The payments calculator's config.json in the folder, and the address lookup's beside its code
@@ -135,11 +155,8 @@ function cloneImports(code) {
 async function runExample(heading, { payments, lookup }) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "pva-programmatic-"));
   folders.push(folder);
-  fs.symlinkSync(
-    repoTop(),
-    path.join(folder, "pulsechain-validator-analytics"),
-    "dir",
-  );
+  fs.mkdirSync(path.join(folder, "node_modules"));
+  fs.symlinkSync(repoTop(), path.join(folder, "node_modules", PACKAGE), "dir");
   fs.writeFileSync(path.join(folder, "example.mjs"), exampleCode(heading));
   if (payments !== undefined)
     fs.writeFileSync(
@@ -187,7 +204,23 @@ function paying(pls) {
 }
 
 describe("docs/run-programmatically.md", () => {
-  it("shows each use in one block of JavaScript, which imports from the clone only modules it holds, and only the names they export", async () => {
+  it("Install: makes the folder's package.json, overrides the ws that ethers names with the range the repo's own package.json overrides it with, so npm reports no advisory of the ws the repo moved past, then installs the package by its name", () => {
+    const { overrides } = JSON.parse(
+      fs.readFileSync(path.join(repoTop(), "package.json"), "utf8"),
+    );
+    assert.deepEqual(Object.keys(overrides), ["ethers"]);
+    assert.deepEqual(Object.keys(overrides.ethers), ["ws"]);
+    assert.deepEqual(installCommands(), [
+      "npm init -y",
+      `npm pkg set "overrides.ethers.ws=${overrides.ethers.ws}"`,
+      `npm install ${PACKAGE}`,
+    ]);
+  });
+
+  it("shows each use in one block of JavaScript, which imports only from the package, only the subpaths its exports names, and only the names those modules export", async () => {
+    const { exports: exported } = JSON.parse(
+      fs.readFileSync(path.join(repoTop(), "package.json"), "utf8"),
+    );
     const uses = examples();
     assert.deepEqual(
       [...uses.keys()],
@@ -199,14 +232,24 @@ describe("docs/run-programmatically.md", () => {
     );
     for (const [heading, blocks] of uses) {
       assert.equal(blocks.length, 1, heading);
-      const imports = cloneImports(blocks[0]);
+      const imports = namedImports(blocks[0]);
       assert.ok(imports.length > 0, heading);
-      for (const { file, names } of imports) {
-        const exported = await import(
-          pathToFileURL(path.join(repoTop(), file))
+      for (const { specifier, names } of imports) {
+        assert.ok(
+          specifier.startsWith(`${PACKAGE}/`),
+          `${heading}: ${specifier} is not the package's`,
         );
+        const subpath = `.${specifier.slice(PACKAGE.length)}`;
+        assert.ok(
+          Object.hasOwn(exported, subpath),
+          `${heading}: the package exports no ${subpath}`,
+        );
+        const module = await import(specifier);
         for (const name of names)
-          assert.ok(name in exported, `${heading}: ${file} exports no ${name}`);
+          assert.ok(
+            name in module,
+            `${heading}: ${specifier} exports no ${name}`,
+          );
       }
     }
   });

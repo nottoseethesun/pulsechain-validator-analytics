@@ -1,10 +1,14 @@
 # pulsechain-validator-analytics — Run Programmatically
 
-How a program of your own uses the two tools' code, from a clone of the
-repo: the install, then one example program for each use, from the
-address lookup's execution addresses to the payments calculator's totals
-over a period in a time zone. Each example imports a module of the clone
-by its path, and only the names that module exports.
+How a program of your own uses the two tools' code, as the package
+pulsechain-validator-analytics, installed from npm's registry: the
+install, then one example program for each use, from the address
+lookup's execution addresses to the payments calculator's totals over a
+period in a time zone. Each example imports only what the package's
+`exports`, in its `package.json`, names. The package holds no tool: the
+tools run from a clone of the repo, as the README's
+[Install](../README.md#install) says, and
+[The Package](publish-to-npm.md#the-package) says why.
 
 The README's [Run Programmatically](../README.md#run-programmatically)
 links this doc. The README's [Overview](../README.md#overview)
@@ -25,29 +29,52 @@ README's [Configure](../README.md#configure) gives their settings.
 
 ## Install
 
-The repo is not published to npm, so a program uses a clone of it, with
-each tool's packages installed in the tool's folder:
+In the folder that will hold your program:
 
 ```bash
-git clone https://github.com/nottoseethesun/pulsechain-validator-analytics.git
-npm ci --prefix pulsechain-validator-analytics/fetch-execution-address
-npm ci --prefix pulsechain-validator-analytics/get-validator-payments
+npm init -y
+npm pkg set "overrides.ethers.ws=^8.23.0"
+npm install pulsechain-validator-analytics
 ```
 
-Each example below is a program of its own: save it in the folder that
-holds the clone, in a file whose name ends in `.mjs`, and run it with
-`node` there. A module of the clone imports its packages from its tool's
-folder, wherever the program that imports it is. The examples ask
-PulseChain's own beacon api and rpc endpoint, as the settings ship.
+Your program runs on Node 24 or later, as the README's
+[Prerequisites](../README.md#prerequisites) says: on an older Node, npm
+installs the package with only a warning, `EBADENGINE`, and the package
+is not tested there.
+
+`npm init -y` makes the folder's `package.json`, the file that names the
+packages your project installs, and keeps what one already there holds.
+`npm pkg set` adds an override to it, a version npm installs in place of
+the one a package names: ethers, which the package installs through
+crypto-price-fetchers, names ws 8.21.0, which `npm audit` reports at high
+severity, as advisory GHSA-37g9-w4hg-h9qr, a way to exhaust the memory of
+a program that holds a WebSocket connection open. ws 8.23.0 fixes it. The package opens no
+WebSocket, but without the override npm reports the advisory at each
+install. npm takes an override only from your project's own
+`package.json`, never from a package it installs, so the repo's own
+override does not reach your project
+([Its Dependencies](publish-to-npm.md#its-dependencies)).
+
+Each example below is a program of its own: save it in that folder, in a
+file whose name ends in `.mjs`, and run it with `node` there. The ending
+`.mjs` tells Node that the file is an ES module, the kind of JavaScript
+file that may use `import`, as the examples do, and `await` outside a
+function. The examples ask PulseChain's own beacon api and rpc endpoint,
+which the package's shipped settings name
+([What It Ships](publish-to-npm.md#what-it-ships)). A newer version of
+the package is taken with
+`npm install pulsechain-validator-analytics@latest`.
 
 ---
 
 ## Execution Addresses
 
-The address lookup reads its settings as its command line does: its
-shipped defaults, `fetch-execution-address/config-example.json` in the
-clone, with the `config.json` beside them laid over them when you keep
-one. Each validator, by index or public key, gets its execution address
+The address lookup reads its settings as its command line does:
+`readShippedSettings` reads its shipped defaults, beside its code in the
+package, and `readSettings` lays the `config.json` beside them over
+them. An installed package has no `config.json` there, so the shipped
+beacon api, PulseChain's own, holds; to ask another beacon node, give its
+api as `fetchValidatorExecutionAddress`'s second argument. Each validator, by index or public key, gets its execution address
 in EIP-55's form, the words of `NOT_SET` when its withdrawal credentials
 name none, or the error that stopped its lookup.
 
@@ -56,7 +83,7 @@ import {
   fetchValidatorExecutionAddress,
   readSettings,
   readShippedSettings,
-} from "./pulsechain-validator-analytics/fetch-execution-address/execution-address.js";
+} from "pulsechain-validator-analytics/fetch-execution-address/execution-address";
 
 const settings = readSettings(readShippedSettings());
 const addresses = await fetchValidatorExecutionAddress(
@@ -75,10 +102,15 @@ for (const [id, address] of Object.entries(addresses)) {
 
 `getValidatorPayments` takes the period as its first and last seconds,
 both counted, each a whole number of seconds since 1970-01-01 00:00:00
-UTC. `readConfig()` reads the calculator's shipped defaults with the
-`config.json` of the folder the program runs in laid over them;
-`readConfig("pulsechain-validator-analytics/get-validator-payments/config.json")`
-reads the one beside the calculator's code in its place. The calculator
+UTC. `readConfig()` reads the calculator's shipped defaults, beside its
+code in the package, with the `config.json` of the folder the program
+runs in laid over them, when it holds one
+([Configure](../README.md#configure) gives the settings). That file may
+hold only the calculator's settings: one that holds any other key, as a
+project's own `config.json` may, or is not JSON, stops the example with
+every problem listed. `readConfig("<file>")` reads the file named in
+its place, such as `readConfig("validator-payments.json")`, and a file
+that is not there gives the shipped defaults alone. The calculator
 asks the beacon node for each slot finalized in the period, one request
 each
 ([Usage of get-validator-payments.js](../README.md#usage-of-get-validator-paymentsjs)
@@ -99,7 +131,7 @@ This example counts 1 January 2026 in UTC.
 import {
   getValidatorPayments,
   readConfig,
-} from "./pulsechain-validator-analytics/get-validator-payments/fetch-validator-payments.js";
+} from "pulsechain-validator-analytics/get-validator-payments/fetch-validator-payments";
 
 const first = Date.UTC(2026, 0, 1) / 1000;
 const last = Date.UTC(2026, 0, 2) / 1000 - 1;
@@ -127,12 +159,12 @@ and a time that is not one moment.
 import {
   getValidatorPayments,
   readConfig,
-} from "./pulsechain-validator-analytics/get-validator-payments/fetch-validator-payments.js";
+} from "pulsechain-validator-analytics/get-validator-payments/fetch-validator-payments";
 import {
   momentsAt,
   timeZoneNamed,
   wallClockSeconds,
-} from "./pulsechain-validator-analytics/get-validator-payments/local-time.js";
+} from "pulsechain-validator-analytics/get-validator-payments/local-time";
 
 /**
  * The one moment at which a zone's clocks show a date and time.

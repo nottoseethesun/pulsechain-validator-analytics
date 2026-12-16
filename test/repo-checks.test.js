@@ -7,12 +7,15 @@
  * and every path in a code span that starts at the doc's own folder,
  * pointing at a file, folder or heading the repo keeps, and a
  * config-example.json beside every config.json, holding what a committed
- * config.json holds.
+ * config.json holds; and a README that fits the page npm's registry shows
+ * for the package.
  * @module test/repo-checks.test
  */
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   addressesNotInEip55,
@@ -24,6 +27,12 @@ import {
 
 /** The repo's top folder. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
+
+/**
+ * The characters of a package's README that npm's registry keeps, and
+ * so shows on the package's page: the rest is cut off.
+ */
+const NPM_README_LIMIT = 65_536;
 
 describe("the repo's tracked files", () => {
   it("write every EVM address in EIP-55's form", () => {
@@ -50,5 +59,13 @@ describe("the repo's tracked files", () => {
 
   it("commit no config.json, and ship a config-example.json beside each one the .gitignore names", () => {
     assert.deepEqual(configExampleProblems(REPO_TOP), []);
+  });
+
+  it("keep the README within what npm's registry keeps of it, so the package's page on npm shows the whole of it", () => {
+    const bytes = fs.statSync(path.join(REPO_TOP, "README.md")).size;
+    assert.ok(
+      bytes <= NPM_README_LIMIT,
+      `README.md is ${bytes} bytes, and npm's page shows only its first ${NPM_README_LIMIT} characters`,
+    );
   });
 });

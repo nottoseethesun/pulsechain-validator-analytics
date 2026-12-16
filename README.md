@@ -27,6 +27,11 @@ validators were paid over a period of time, by address.
   full exit returns, and the tips of the blocks they proposed on the
   execution layer, the side that runs transactions.
 
+The modules that do their work are also a package on npm,
+`pulsechain-validator-analytics`, which a program of your own installs
+([Run Programmatically](#run-programmatically)); the tools themselves run
+from a clone of the repo ([Install](#install)).
+
 The tools run on Node, the program that runs JavaScript outside a
 browser. They ask a beacon node, which answers for the consensus layer,
 and an rpc endpoint, which answers for the execution layer's blocks and
@@ -265,7 +270,7 @@ under its Usage, more examples, of the options and cases that take more;
 the payments calculator's also gives, under
 [Count a Tax Year](#count-a-tax-year), the commands for a whole tax year.
 The last, [Run Programmatically](#run-programmatically), is for a program
-of your own that uses the tools' code. Each command line answers `--help` with its options, more
+of your own that installs the tools' modules from npm. Each command line answers `--help` with its options, more
 examples and its exit codes, and
 [`docs/project-commands.md`](docs/project-commands.md) lists every
 command with its flags. A validator is named by its index, such as
@@ -458,8 +463,12 @@ npm run api-keys -- --help
 
 ### Run Programmatically
 
+The address lookup's module, the payments calculator's and the module
+that reads a date and time in a time zone are a package on npm,
+`pulsechain-validator-analytics`, which a program of your own installs
+without a clone of the repo; the tools above run from a clone.
 [`docs/run-programmatically.md`](docs/run-programmatically.md) shows the
-tools' use from a program of your own: the install, and an example
+package's use from a program of your own: the install, and an example
 program for each use.
 
 ---
@@ -546,8 +555,11 @@ npm test          # the tests, on Node's test runner
 npm run check     # the whole gate, as CI runs it
 ```
 
-The tests ask nothing outside your computer: the tools run against a
-stand-in beacon node and rpc endpoint served locally.
+The tests `npm test` runs ask nothing outside your computer: the tools
+run against a stand-in beacon node and rpc endpoint served locally. The
+system test of the package on npm, which asks npm's registry, runs only
+when asked, with `npm run test:lxd`
+([The System Test of the Package](docs/publish-to-npm.md#the-system-test-of-the-package)).
 [`docs/engineering.md`](docs/engineering.md) lists the tests.
 
 ---
@@ -573,7 +585,7 @@ everything under its `docs/claude/`.
 
 ### Architecture and Engineering References
 
-The `docs/` folder holds five references:
+The `docs/` folder holds six references:
 
 - [`docs/architecture.md`](docs/architecture.md): how the tools work.
 - [`docs/engineering.md`](docs/engineering.md): the files, the gates, the
@@ -582,7 +594,10 @@ The `docs/` folder holds five references:
 - [`docs/project-commands.md`](docs/project-commands.md): every command,
   with its flags and an example.
 - [`docs/run-programmatically.md`](docs/run-programmatically.md): the
-  tools' use from a program of your own, with an example of each use.
+  package's use from a program of your own, with an example of each use.
+- [`docs/publish-to-npm.md`](docs/publish-to-npm.md): what the package
+  on npm holds, how a version of it reaches npm, and the optional system
+  test of the package, which runs only when asked.
 - [`docs/glossary.md`](docs/glossary.md): the tools and terms the docs
   name without introducing them.
 

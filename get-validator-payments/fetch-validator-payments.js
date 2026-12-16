@@ -206,7 +206,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
  * has checked each file against its schema, every setting required of
  * the shipped defaults.
  *
- * @param {string|URL} [file='config.json'] - The file laid over the shipped defaults, by default in the working directory; a missing one gives none
+ * @param {string|URL} [file='config.json'] - The file laid over the shipped defaults, by default in the working directory, which each problem names as it is given; a missing one gives none
  * @param {string|URL} [shippedFile] - The shipped defaults: `config-example.json` beside this file, unless a test names another
  * @returns {Object} The settings, every one of them
  * @throws {Error} When a file cannot be read, is not JSON, or has a problem its schema finds, a setting the shipped defaults leave out among them, or the shipped defaults are missing, every problem listed
@@ -218,7 +218,7 @@ export function readConfig(file = "config.json", shippedFile = SHIPPED_FILE) {
     schema: SETTINGS_SCHEMA,
     formats: SETTINGS_FORMATS,
     shippedName: "get-validator-payments/config-example.json",
-    ownName: "config.json",
+    ownName: file instanceof URL ? fileURLToPath(file) : file,
   });
 }
 
