@@ -16,10 +16,10 @@
  * writes them into a temp folder of the test's own, laid out as the folder
  * of the user's own files, and gives the `XDG_CONFIG_HOME` that names it.
  * A command stops while a file of a user's is left in the clone's folders
- * (`tools/migration/files-left-in-clone.js`), so each run is also handed
- * the tests' preload that hides those files
- * (`clone-files-hidden-preload.js`), which a clone of the owner's may
- * hold.
+ * (`tools/migration/clone-files.js`), so each run is also handed
+ * crypto-price-fetchers' preload that hides those files
+ * (`crypto-price-fetchers/util/migration/clone-files-hidden`), which a
+ * clone of the owner's may hold.
  */
 
 import { execFile } from "node:child_process";
@@ -33,12 +33,12 @@ import {
   STAND_IN_SETTINGS_PRELOAD,
   standInSettings,
 } from "crypto-price-fetchers/lib/stand-in-settings";
+import {
+  CLONE_FILES_HIDDEN_PRELOAD,
+  cloneFilesHidden as cloneFilesNamed,
+} from "crypto-price-fetchers/util/migration/clone-files-hidden";
 import { ownFolder, ownSettingsFile } from "../../lib/own-folder.js";
-
-/** The tests' preload that hides the files of a user's a clone kept. */
-const CLONE_FILES_HIDDEN_PRELOAD = fileURLToPath(
-  new URL("./clone-files-hidden-preload.js", import.meta.url),
-);
+import { CLONE_FILES } from "../../tools/migration/clone-files.js";
 
 /** The tools, each by its folder in the repo, which names its folder of the user's own files. */
 const TOOLS = Object.freeze([
@@ -89,13 +89,17 @@ export function ownSettingsIn(configHome, files) {
 
 /**
  * The environment that hides from a run the files of a user's that a
- * clone kept in its own folders, through the tests' preload, which a run
- * of node loads from `NODE_OPTIONS`.
+ * clone kept in its own folders: crypto-price-fetchers' preload, which a
+ * run of node loads from `NODE_OPTIONS`, and the variable that names the
+ * files, each by its full path in this clone.
  *
- * @returns {{NODE_OPTIONS: string}} The variable
+ * @returns {{NODE_OPTIONS: string, CLONE_FILES_HIDDEN: string}} The variables
  */
 export function cloneFilesHidden() {
-  return { NODE_OPTIONS: `--import=${CLONE_FILES_HIDDEN_PRELOAD}` };
+  return {
+    NODE_OPTIONS: `--import=${CLONE_FILES_HIDDEN_PRELOAD}`,
+    ...cloneFilesNamed(repoTop(), CLONE_FILES),
+  };
 }
 
 /**
@@ -117,9 +121,11 @@ export function noOwnSettings() {
     ownFolder(settingsFolder, { XDG_CONFIG_HOME: configHome }),
     "config.json",
   );
+  const hidden = cloneFilesHidden();
   return {
     XDG_CONFIG_HOME: configHome,
-    NODE_OPTIONS: `${cloneFilesHidden().NODE_OPTIONS} --import=${STAND_IN_SETTINGS_PRELOAD}`,
+    ...hidden,
+    NODE_OPTIONS: `${hidden.NODE_OPTIONS} --import=${STAND_IN_SETTINGS_PRELOAD}`,
     ...standInSettings({
       ...Object.fromEntries(
         TOOLS.map((tool) => [userSettingsFile(configHome, tool), "{}"]),

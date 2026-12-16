@@ -88,10 +88,13 @@ shipped defaults, so a command that would read one of them stops, with
 exit code 1, naming the file and `bin/migrate-to-config-under-home-dir.js`,
 which moves each to the same path in the folder of the user's own files,
 or none, when any is there already. The tools stop as on a refused
-`config.json`, so `--help` still prints; the key manager stops every run.
-The code that finds the files, words the stop and moves them serves this
-one-time migration, so it is in `tools/migration/files-left-in-clone.js`,
-apart from `lib/`; as `lib/`'s code does, it imports no package.
+`config.json`, so `--help` still prints; the key manager stops every run
+but a help's. The code that finds the files, words the stop and moves
+them is crypto-price-fetchers'
+(`crypto-price-fetchers/util/migration/files-left-in-clone`), which takes
+this repo's list of the files, `CLONE_FILES`; the list serves this
+one-time migration, so it is in `tools/migration/clone-files.js`, apart
+from `lib/`.
 
 ---
 
@@ -298,8 +301,11 @@ default made with `||` (`no-or-default`), for `run-actionlint` and
 `run-zizmor`, which run actionlint, the checker of GitHub Actions workflow
 files, and zizmor, their checker for security problems, each from its
 official release, refused unless its SHA-256 and its program's are the
-ones crypto-price-fetchers pins, and for the checks its tests make of each
-command line's help and of the repo's tracked files. Each tool's package
+ones crypto-price-fetchers pins, for the code that finds, names and moves
+the files of a user's that a clone kept, and hides them from a run a test
+starts ([The User's Files](#the-users-files)), and for the checks its
+tests make of each command line's help and of the repo's tracked files.
+Each tool's package
 installs it too, by the same range of its versions, for its helpers: `dayStartSeconds`,
 which reads a day written YYYY-MM-DD and refuses a day the calendar does
 not have, `isHttpUrl`, `endQuietlyWhenOutputCloses`, which ends a command
@@ -312,16 +318,14 @@ each tool's `config-example.json` with its `config.json` laid over it and
 check them against their JSON Schema, the preload of stand-in settings
 the tests hand a tool an empty `config.json` with, in place of the
 owner's, `settingsFolder`, which gives the folder of the user's own
-files, and `decimalFromRaw`, which writes an amount held in a
+files, `leftInCloneProblem`, which words a tool's stop on a `config.json`
+left in a clone, and `decimalFromRaw`, which writes an amount held in a
 smaller unit as exact decimal text.
 
 The three `package.json` files name the same range of its versions,
-`^2.3.1`: 2.3.1 or any later version 2. A test holds them equal, and holds
-the range to 2.3.1 or later: 2.3.0 is the first version that keeps a
-project's own files in a folder of the project's, in the home folder
-([The User's Files](#the-users-files)), and 2.3.1 the first that
-installs no ws, which ethers 6, in the versions before, named at 8.21.0,
-a version `npm audit` reports at high severity. Each `package-lock.json`
+`^2.4.0`: 2.4.0 or any later version 2. A test holds them equal, and holds
+the range to 2.4.0 or later, the first version that gives the code for
+the files of a user's that a clone kept. Each `package-lock.json`
 keeps the version installed, which `npm ci`
 installs. A change there reaches this repo in a newer version, once each
 lockfile takes it. From the repo's top folder, these set each
