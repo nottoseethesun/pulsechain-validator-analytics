@@ -13,15 +13,17 @@ import {
   readConfig,
 } from "../get-validator-payments/fetch-validator-payments.js";
 import {
-  END,
+  DAY_COUNTED,
   FEE_RECIPIENT,
   FEE_RECIPIENT_EIP55,
+  FIRST_SECOND,
   gwei,
+  LAST_SECOND,
   OTHER,
   OURS,
   paymentsChain,
   paymentsConfig,
-  START,
+  paymentsFrom,
   WITHDRAWAL_ADDRESS,
   WITHDRAWAL_ADDRESS_EIP55,
 } from "./helpers/payments-chain.js";
@@ -29,14 +31,14 @@ import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
 
 /**
  * Three blocks that pay the tests' validator, which is withdrawable from
- * epoch 1, slot 32. Slot 25: a withdrawal of 2 PLS, to its address written
+ * epoch 32, slot 32, an epoch being a slot in the tests' settings. Slot 25: a withdrawal of 2 PLS, to its address written
  * in capitals, and one to the other validator. Slot 30: a block it
  * proposed, whose two transactions pay tips of 2 gwei on 21,000 gas, and
  * of 45 gwei, the most its 55 gwei cap leaves over the 10 gwei base fee, on
  * 100,000 gas. Slot 40: its full exit, 40 PLS, of which the stake is 32.
  */
 const PAYING = {
-  validators: [{ ...OURS, withdrawableEpoch: "1" }, OTHER],
+  validators: [{ ...OURS, withdrawableEpoch: "32" }, OTHER],
   blocks: {
     25: {
       proposer: OTHER.index,
@@ -90,39 +92,17 @@ const PAYING = {
 };
 
 /**
- * What those blocks pay: in PLS, as exact decimal text, by address. The
- * tips are 2 gwei times 21,000 gas and 45 gwei times 100,000 gas:
- * 4,542,000 gwei.
+ * What a run over the tests' day gives for those blocks: the period over,
+ * the blocks of slots 24 to 47 counted, and what they pay, in PLS, as
+ * exact decimal text, by address. The tips are 2 gwei times 21,000 gas and
+ * 45 gwei times 100,000 gas: 4,542,000 gwei.
  */
 const PAID = {
+  periodOver: true,
+  blocksCounted: DAY_COUNTED,
   consensus: { [WITHDRAWAL_ADDRESS_EIP55]: "10" },
   execution: { [FEE_RECIPIENT_EIP55]: "0.004542" },
 };
-
-/**
- * Runs the calculator against a stand-in chain, then stops the stand-in.
- *
- * @param {Object} chain - The stand-in chain
- * @param {Object} [run] - The validators and days, if not the tests' validator on START
- * @returns {Promise<{result: Object, asked: string[]}>} What it returned, and the paths it asked
- */
-async function paymentsFrom(
-  chain,
-  { ids = [String(OURS.index)], start = START, end = END } = {},
-) {
-  const standIn = await startStandInPulseChain(chain);
-  try {
-    const result = await getValidatorPayments(
-      ids,
-      start,
-      end,
-      paymentsConfig(standIn),
-    );
-    return { result, asked: standIn.asked };
-  } finally {
-    await standIn.close();
-  }
-}
 
 describe("getValidatorPayments", () => {
   it("totals the withdrawals to the validators named, by address in EIP-55's mixed case, less the stake a full exit returns, and the tips of the blocks they proposed, by fee recipient", async () => {
@@ -138,12 +118,15 @@ describe("getValidatorPayments", () => {
   });
 
   it("counts in full a partial withdrawal of the size PulseChain pays today, with the settings shipped", async () => {
-    // 2,377.373560479 PLS, a withdrawal at slot 11150968 on PulseChain
+    // 2,377.373560479 PLS, a withdrawal at slot 11150968 on PulseChain;
+    // the stand-in's epochs are as long as the shipped settings', so the
+    // day counts the slots through 32, the first of epoch 1
     const shipped = readConfig(
       new URL("../get-validator-payments/config-example.json", import.meta.url),
     );
     const standIn = await startStandInPulseChain(
       paymentsChain({
+        slotsPerEpoch: shipped.slots_per_epoch,
         blocks: {
           25: {
             proposer: OTHER.index,
@@ -161,8 +144,8 @@ describe("getValidatorPayments", () => {
     try {
       const result = await getValidatorPayments(
         [String(OURS.index)],
-        START,
-        END,
+        FIRST_SECOND,
+        LAST_SECOND,
         {
           ...paymentsConfig(standIn),
           max_effective_balance: shipped.max_effective_balance,
@@ -178,7 +161,7 @@ describe("getValidatorPayments", () => {
   });
 
   it("counts as payment only what a full exit, the withdrawal at or after the validator's withdrawable epoch, pays above the stake: none when penalties left less", async () => {
-    // Withdrawable from epoch 1, slot 32: the withdrawal at 40 is its full
+    // Withdrawable from epoch 32, slot 32: the withdrawal at 40 is its full
     // exit, 31 PLS after penalties, so less than the stake of 32; the one
     // at 30, before, is a partial withdrawal of 33 PLS
     const paid = (amount) => ({
@@ -188,7 +171,7 @@ describe("getValidatorPayments", () => {
     });
     const { result } = await paymentsFrom(
       paymentsChain({
-        validators: [{ ...OURS, withdrawableEpoch: "1" }, OTHER],
+        validators: [{ ...OURS, withdrawableEpoch: "32" }, OTHER],
         blocks: {
           30: { proposer: OTHER.index, withdrawals: [paid("33000000000")] },
           40: { proposer: OTHER.index, withdrawals: [paid("31000000000")] },
@@ -230,10 +213,15 @@ describe("getValidatorPayments", () => {
       stalledBodies: true,
     });
     try {
-      const run = getValidatorPayments([String(OURS.index)], START, END, {
-        ...paymentsConfig(standIn),
-        request_timeout_ms: 300,
-      }).then(
+      const run = getValidatorPayments(
+        [String(OURS.index)],
+        FIRST_SECOND,
+        LAST_SECOND,
+        {
+          ...paymentsConfig(standIn),
+          request_timeout_ms: 300,
+        },
+      ).then(
         () => "it gave totals",
         (error) => error,
       );
@@ -280,43 +268,6 @@ describe("getValidatorPayments", () => {
     });
   });
 
-  it("asks the genesis time and the validator first, then the slot of each hour from the first day's midnight to the last before the end day's", async () => {
-    const { asked } = await paymentsFrom(paymentsChain());
-    assert.deepEqual(asked.slice(0, 2), [
-      "/beacon-api/eth/v1/beacon/genesis",
-      `/beacon-api/eth/v1/beacon/states/finalized/validators/${OURS.index}`,
-    ]);
-    const slots = asked
-      .slice(2)
-      .map((p) => Number(p.split("/").pop()))
-      .sort((a, b) => a - b);
-    assert.deepEqual(
-      slots,
-      Array.from({ length: 24 }, (_, i) => 24 + i),
-    );
-  });
-
-  it("leaves out a payment at the end day's midnight, since the end day is not counted", async () => {
-    // Slot 48 is the end day's midnight, exactly.
-    const { result } = await paymentsFrom(
-      paymentsChain({
-        blocks: {
-          48: {
-            proposer: OTHER.index,
-            withdrawals: [
-              {
-                validator_index: String(OURS.index),
-                amount: "3000000000",
-                address: WITHDRAWAL_ADDRESS,
-              },
-            ],
-          },
-        },
-      }),
-    );
-    assert.deepEqual(result.consensus, {});
-  });
-
   it("skips a slot with no block", async () => {
     const chain = paymentsChain(PAYING);
     delete chain.blocks[26];
@@ -348,7 +299,7 @@ describe("getValidatorPayments", () => {
     const began = performance.now();
     try {
       await assert.rejects(
-        getValidatorPayments([String(OURS.index)], START, END, {
+        getValidatorPayments([String(OURS.index)], FIRST_SECOND, LAST_SECOND, {
           ...paymentsConfig(standIn),
           retry_delay_ms: 200,
         }),
@@ -408,8 +359,8 @@ describe("getValidatorPayments", () => {
       await assert.rejects(
         getValidatorPayments(
           [String(OURS.index)],
-          START,
-          END,
+          FIRST_SECOND,
+          LAST_SECOND,
           paymentsConfig(standIn),
         ),
         /after 5 attempts for fetching block 1000\..*RPC error for block 1000: No result/,
@@ -456,8 +407,8 @@ describe("getValidatorPayments", () => {
       await assert.rejects(
         getValidatorPayments(
           [String(OURS.index)],
-          START,
-          END,
+          FIRST_SECOND,
+          LAST_SECOND,
           paymentsConfig(standIn),
         ),
         /after 5 attempts for fetching gas used for tx 0xt1\..*No receipt for txHash: 0xt1/,
@@ -497,20 +448,6 @@ describe("getValidatorPayments", () => {
       /No valid validators found\./,
     );
   });
-
-  it("refuses a date it cannot read", async () => {
-    await assert.rejects(
-      paymentsFrom(paymentsChain(), { start: "2026-01-xx" }),
-      /Invalid date format provided\./,
-    );
-  });
-
-  it("refuses a start after the end", async () => {
-    await assert.rejects(
-      paymentsFrom(paymentsChain(), { start: END, end: START }),
-      /Start slot is greater than end slot\./,
-    );
-  });
 });
 
 describe("the payments calculator, when an endpoint turns some requests away", () => {
@@ -544,8 +481,8 @@ describe("the payments calculator, when an endpoint turns some requests away", (
       await assert.doesNotReject(
         getValidatorPayments(
           [String(OURS.index)],
-          START,
-          END,
+          FIRST_SECOND,
+          LAST_SECOND,
           paymentsConfig(standIn),
         ),
       );

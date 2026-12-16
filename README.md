@@ -16,23 +16,25 @@
 
 Tools that answer two questions about PulseChain validators: which address
 a validator's withdrawals go to, and how much PLS, PulseChain's coin,
-validators were paid over a date range, by address.
+validators were paid over a period of time, by address.
 
 - The address lookup, `fetch-execution-address/`, finds the execution
   address a validator's withdrawal credentials name, the address its
   withdrawals are paid to.
 - The payments calculator, `get-validator-payments/`, works out the PLS
-  paid to validators over a date range, by address: their withdrawals on
+  paid to validators over a period of time, by address: their withdrawals on
   the consensus layer, the chain's proof-of-stake side, less the stake a
-  full exit returns, and the priority fees of the blocks they proposed on
-  the execution layer, the side that runs transactions.
+  full exit returns, and the tips of the blocks they proposed on the
+  execution layer, the side that runs transactions.
 
 The tools run on Node, the program that runs JavaScript outside a
 browser. They ask a beacon node, which answers for the consensus layer,
 and an rpc endpoint, which answers for the execution layer's blocks and
 transactions through json-rpc, a format for calling a program's methods
 over the web in JSON: by default, the public ones on PulseChain's own
-domain.
+domain. The tools and terms this README names without introducing them,
+such as EIP-55, slots, UTC and gwei, are in
+[`docs/glossary.md`](docs/glossary.md).
 
 ### The Scripts
 
@@ -49,8 +51,10 @@ loads.
 #### get-validator-payments.js
 
 The payments calculator: it works out the PLS paid to validators over a
-date range, by address. Its code is the package in
+period of time, by address. Its code is the package in
 `get-validator-payments/`, which this start file loads.
+[Count a Tax Year](#count-a-tax-year) gives the commands for a whole tax
+year.
 
 #### manage-api-keys.js
 
@@ -81,9 +85,11 @@ today, so the list is empty.
   - [fetch-execution-address.js](#fetch-execution-addressjs-1)
     - [Usage of fetch-execution-address.js](#usage-of-fetch-execution-addressjs)
   - [get-validator-payments.js](#get-validator-paymentsjs-1)
+    - [Count a Tax Year](#count-a-tax-year)
     - [Usage of get-validator-payments.js](#usage-of-get-validator-paymentsjs)
   - [manage-api-keys.js](#manage-api-keysjs-1)
     - [Usage of manage-api-keys.js](#usage-of-manage-api-keysjs)
+  - [Run Programmatically](#run-programmatically)
 - [Configure](#configure)
   - [RPC Endpoints](#rpc-endpoints)
 - [Lint & Test](#lint--test)
@@ -118,17 +124,27 @@ Validator Execution Addresses:
 - ID <validator>: <execution address>
 ```
 
-The payments calculator logs its progress, then prints its totals, in
-PLS, each as exact decimal text, by address in EIP-55's mixed case, as
-JSON, last:
+The payments calculator logs its progress, then prints what it counted,
+as JSON, last: whether the period is over, the range of slots counted,
+and the totals, in PLS, each as exact decimal text, by address in
+EIP-55's mixed case
+([get-validator-payments.js](#get-validator-paymentsjs-1) says what each
+holds):
 
 ```text
 {
+  "periodOver": true,
+  "blocksCounted": {
+    "firstSlot": <the range's first slot>,
+    "lastSlot": <its last slot>,
+    "firstSlotTime": "<the first slot's time in UTC>",
+    "lastSlotTime": "<the last slot's time in UTC>"
+  },
   "consensus": {
     "<withdrawal address>": "<PLS withdrawn, less the stake a full exit returns>"
   },
   "execution": {
-    "<fee recipient>": "<PLS of priority fees>"
+    "<fee recipient>": "<PLS of tips>"
   }
 }
 ```
@@ -243,9 +259,13 @@ rm -rf pulsechain-validator-analytics
 
 ## Run
 
-The programs are in `bin/end-user/`. Each sub-section below covers one: first an
-example of how to run it, then what it does, and, under its Usage, more
-examples, of the options and cases that take more. Each command line answers `--help` with its options, more
+The programs are in `bin/end-user/`. Each sub-section below but the last
+covers one: first an example of how to run it, then what it does, and,
+under its Usage, more examples, of the options and cases that take more;
+the payments calculator's also gives, under
+[Count a Tax Year](#count-a-tax-year), the commands for a whole tax year.
+The last, [Run Programmatically](#run-programmatically), is for a program
+of your own that uses the tools' code. Each command line answers `--help` with its options, more
 examples and its exit codes, and
 [`docs/project-commands.md`](docs/project-commands.md) lists every
 command with its flags. A validator is named by its index, such as
@@ -285,35 +305,122 @@ npm start -- --ids 12345
 
 ```bash
 cd get-validator-payments
-node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start 2026-10-01 --end 2026-11-01
+node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
 ```
 
-This prints what two validators were paid in October 2026, by address.
-`bin/end-user/get-validator-payments.js`, the payments calculator, works out the
-PLS paid to the validators named, from the first day counted to the day
-the count stops before, each `YYYY-MM-DD` in UTC, by address. It reads
-its shipped defaults beside its code, and `config.json` in the folder it
-runs in ([Configure](#configure)), so it runs from
-`get-validator-payments/`, where a `config.json` of your own, which git
-ignores, lies beside the shipped `config-example.json`.
+This prints what two validators were paid in 2026, by address: from the
+first second of 1 January to the last second of 31 December, in your
+computer's time zone, as the settings ship. A block counts in the period
+in which it was finalized ([Terms](docs/glossary.md#terms)): one made in
+the last minutes of 2026, and finalized in 2027, counts in 2027, and the
+last minutes of 2025 count in 2026. So run it once the period is over: a
+run before then counts only the blocks finalized so far, and says so, and
+a run for a period that has not begun on the chain stops with an error
+([The Payments Calculator](docs/architecture.md#the-payments-calculator)).
+`bin/end-user/get-validator-payments.js`, the payments calculator, works
+out the PLS paid to the validators named from `--start` to `--end`, both
+counted, to the second, by address. Each is a date and a time on the
+24-hour clock, written `YYYY-MM-DD HH:MM:SS`, so a day's last second is
+`23:59:59`, and goes in quotes, since it holds a space. Both are read in
+your computer's time zone unless `--tz`, or `timezone` in your
+`config.json`, names another, and before it counts, the calculator prints
+the period, in that zone and in UTC. It reads its shipped defaults beside
+its code, and `config.json` in the folder it runs in
+([Configure](#configure)), so it runs from `get-validator-payments/`,
+where a `config.json` of your own, which git ignores, lies beside the
+shipped `config-example.json`.
 `npm start -- <options>` in that folder runs the same command line.
+
+It prints its progress as it counts and then, last, what it counted, as
+JSON:
+
+- `periodOver`: `false` for a period not yet over, whose totals count
+  only the blocks finalized so far, and `true` once it is over.
+- `blocksCounted`: the range of slots whose blocks it counted, from
+  `firstSlot` through `lastSlot`, each with the time it started in UTC,
+  `firstSlotTime` and `lastSlotTime`; or `null` when no block was
+  finalized in the period. Either may be a slot with no block. For 2026
+  in UTC, the first is slot 8343937, at `"2025-12-31T23:48:45Z"`, since
+  the blocks of 2025's last 68 slots, from that one on, were finalized in
+  2026.
+- `consensus`: the withdrawals, less the stake a full exit returns, by
+  withdrawal address, in PLS, as exact decimal text, such as
+  `"2377.373560479"`.
+- `execution`: the tips of the blocks the validators proposed, by fee
+  recipient, in PLS, as exact decimal text.
+
+#### Count a Tax Year
+
+Each command below counts a whole tax year, from the first second of its
+first day, `00:00:00`, through the last second of its last day,
+`23:59:59` on the 24-hour clock, both counted. Run it once the year is
+over, in `get-validator-payments/`, with your own validators, by index
+or public key, separated by commas, in place of `12345,12346`.
+
+The tax year 2026, where it is the calendar year, in your computer's time
+zone unless `timezone` in your `config.json` names another, from the
+repo's top folder:
+
+```bash
+cd get-validator-payments
+node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
+```
+
+The same year in the time zone of the place whose tax year it is, here
+New York's, wherever the computer is:
+
+```bash
+node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59" --tz America/New_York
+```
+
+A tax year that is not the calendar year, here the United Kingdom's
+2026-27, from 6 April 2026 through 5 April 2027, in London's time:
+
+```bash
+node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-04-06 00:00:00" --end "2027-04-05 23:59:59" --tz Europe/London
+```
+
+The tax year 2026 through npm, in the same folder:
+
+```bash
+npm start -- --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
+```
+
+[Usage](#usage-of-get-validator-paymentsjs) gives the number of requests
+a year's run makes.
 
 #### Usage of get-validator-payments.js
 
-It asks the beacon node for every slot of the range, one request each,
-8,640 for a day of 10-second slots; and, for each block a validator named
-proposed, the rpc endpoint for the block and for each of its
-transactions' receipts. What one validator was paid on one day, a range
-of 8,640 slots:
+`--tz` names the time zone of `--start` and `--end` in place of your
+computer's: in full, as the [tz database](docs/glossary.md#terms) names
+it, such as `America/New_York`, `Europe/London` or `Asia/Tokyo`, or
+`UTC`; `--help` shows your computer's by that name. An abbreviation, such
+as `EST`, is refused. Each moment gets the offset from
+UTC its zone had then, daylight saving time included, so a year in New
+York starts at 05:00 UTC. To read every run in one zone, wherever the
+computer is, set `timezone` in your `config.json`
+([Configure](#configure)); `--tz` takes its place for one run.
+[Count a Tax Year](#count-a-tax-year) shows `--tz` at work.
+
+A time the zone's clocks skip, or show twice, as they move for daylight
+saving time, such as 02:30:00 on 8 March 2026 in New York, is refused,
+naming its option, before anything is asked.
+
+It asks the beacon node for each slot finalized in the period, one
+request each, about as many as the period holds: 8,640 for a day of
+10-second slots and 3,153,600 for a year of 365 days;
+and, for each block a validator named proposed, the rpc endpoint for the
+block and for each of its transactions' receipts. What one validator was
+paid on one day, in UTC, a period of 8,640 slots:
 
 ```bash
-node ../bin/end-user/get-validator-payments.js --ids 12345 --start 2026-11-20 --end 2026-11-21
+node ../bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
 ```
 
 The same day, through npm:
 
 ```bash
-npm start -- --ids 12345 --start 2026-11-20 --end 2026-11-21
+npm start -- --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
 ```
 
 ### manage-api-keys.js
@@ -349,6 +456,12 @@ Its commands, with examples and its exit codes:
 npm run api-keys -- --help
 ```
 
+### Run Programmatically
+
+[`docs/run-programmatically.md`](docs/run-programmatically.md) shows the
+tools' use from a program of your own: the install, and an example
+program for each use.
+
 ---
 
 ## Configure
@@ -379,13 +492,14 @@ which is yours too:
 | ------- | ------------ |
 | `beacon_url` | the beacon node's api it asks |
 | `rpc_url` | the rpc endpoint it asks |
-| `slot_interval_seconds` | the length of the chain's slots, which turns a date into a slot: 10 on PulseChain |
-| `slots_per_epoch` | the slots in an epoch, which turns a validator's withdrawable epoch into a slot: 32 on PulseChain |
+| `slot_interval_seconds` | the length of the chain's slots, which turns a moment into a slot: 10 on PulseChain |
+| `slots_per_epoch` | the slots in an epoch, which turns an epoch into its first slot: a validator's withdrawable epoch, and each epoch the chain finalizes, which sets the blocks a period counts: 32 on PulseChain |
 | `max_effective_balance` | the stake, in PLS, which a full exit returns and the calculator leaves out of the payments: 32,000,000 on PulseChain |
 | `gwei_to_pls` | the gwei in one PLS, a power of ten from 1 to 10^15: 1,000,000,000 |
 | `concurrency` | how many requests it has open at once |
 | `retry_delay_ms` | the wait before a failed request is tried again, times its attempt, in milliseconds, from 0 to 536870911, so its longest wait, 4 times it, is one Node's timers keep |
 | `request_timeout_ms` | how long a request may take, its whole answer read, before it counts as failed, in milliseconds, from 1 to 2147483647, the longest Node's timers keep |
+| `timezone` | the time zone `--start` and `--end` are read in when `--tz` is not given: one named in full, such as `"America/New_York"`, or `"UTC"`, as `--tz` takes it, or `null`, as shipped, for your computer's time zone |
 
 The top `config-example.json` holds only `apiKeys`, the services whose
 keys the key store keeps: none today. Beside each `config.json` is a
@@ -459,7 +573,7 @@ everything under its `docs/claude/`.
 
 ### Architecture and Engineering References
 
-The `docs/` folder holds three references:
+The `docs/` folder holds five references:
 
 - [`docs/architecture.md`](docs/architecture.md): how the tools work.
 - [`docs/engineering.md`](docs/engineering.md): the files, the gates, the
@@ -467,6 +581,10 @@ The `docs/` folder holds three references:
   service, on each pull request and each push to `main`.
 - [`docs/project-commands.md`](docs/project-commands.md): every command,
   with its flags and an example.
+- [`docs/run-programmatically.md`](docs/run-programmatically.md): the
+  tools' use from a program of your own, with an example of each use.
+- [`docs/glossary.md`](docs/glossary.md): the tools and terms the docs
+  name without introducing them.
 
 The banner's caption is given in Sindarin, an Elvish language of J. R. R.
 Tolkien's, beside the English, and the link beneath it opens a page that

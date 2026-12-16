@@ -119,6 +119,20 @@ describe("readConfig", () => {
     }
   });
 
+  it("takes a timezone named in full, in any letter case, UTC, or null, for this computer's, and refuses any other, an abbreviation such as EST among them", () => {
+    const file = path.join(folder, "time-zone.json");
+    for (const zone of ["America/New_York", "america/new_york", "UTC", null]) {
+      fs.writeFileSync(file, JSON.stringify({ timezone: zone }));
+      assert.equal(readConfig(file).timezone, zone);
+    }
+    for (const zone of ["EST", "+05:00", "Mars/Olympus_Mons", "", 5]) {
+      fs.writeFileSync(file, JSON.stringify({ timezone: zone }));
+      assert.throws(() => readConfig(file), {
+        message: `config.json → timezone must be a time zone named in full, such as America/New_York, or UTC, or null for this computer's time zone; it is ${JSON.stringify(zone)}`,
+      });
+    }
+  });
+
   it("refuses missing shipped defaults, naming the file", () => {
     assert.throws(
       () =>
