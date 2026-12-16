@@ -1,30 +1,50 @@
 /**
- * Runs a program as its owner runs it, in a child process, with the
- * owner's settings files handed to it empty: the two tools' command lines,
- * for the tests of those command lines, and the examples of
+ * Runs a program as its owner runs it, in a child process, with none of
+ * the owner's settings files: the two tools' command lines, for the tests
+ * of those command lines, and the examples of
  * `docs/run-programmatically.md`, for the tests of that doc.
  * @module test/helpers/command-line-run
  *
- * The owner's settings files a run of a tool from the repo could read are
- * the address lookup's `config.json`, beside its files, and the
- * `config.json` the payments calculator reads in the folder it runs in:
- * `get-validator-payments/config.json`, or the top `config.json` when it
- * runs in the repo's top folder. Each is handed to the run empty, through
- * crypto-price-fetchers' preload of stand-in settings, unless a test hands
- * its own in their place through the environment it gives, as the test of
- * the examples hands the address lookup a `config.json` that names the
- * stand-in. A run in a temp folder of a test's own reads the
- * `config.json` the test writes there.
+ * A run of a tool reads the user's `config.json` of the tool in the folder
+ * of the user's own files, in the home folder (`lib/own-folder.js`), in
+ * the folder `XDG_CONFIG_HOME` names when it names one. So each run is
+ * handed, in `XDG_CONFIG_HOME`, a folder of the tests' own, which no test
+ * writes, and each tool's `config.json` there, and the key store's, is
+ * handed to it empty, through crypto-price-fetchers' preload of stand-in
+ * settings, so no file of the owner's is read. A test hands a run
+ * settings of its own through the environment it gives: `ownSettingsIn`
+ * writes them into a temp folder of the test's own, laid out as the folder
+ * of the user's own files, and gives the `XDG_CONFIG_HOME` that names it.
+ * A command stops while a file of a user's is left in the clone's folders
+ * (`tools/migration/files-left-in-clone.js`), so each run is also handed
+ * the tests' preload that hides those files
+ * (`clone-files-hidden-preload.js`), which a clone of the owner's may
+ * hold.
  */
 
 import { execFile } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
 import {
   STAND_IN_SETTINGS_PRELOAD,
   standInSettings,
 } from "crypto-price-fetchers/lib/stand-in-settings";
+import { ownFolder, ownSettingsFile } from "../../lib/own-folder.js";
+
+/** The tests' preload that hides the files of a user's a clone kept. */
+const CLONE_FILES_HIDDEN_PRELOAD = fileURLToPath(
+  new URL("./clone-files-hidden-preload.js", import.meta.url),
+);
+
+/** The tools, each by its folder in the repo, which names its folder of the user's own files. */
+const TOOLS = Object.freeze([
+  "fetch-execution-address",
+  "get-validator-payments",
+]);
 
 /**
  * The repo's top folder.
@@ -36,35 +56,94 @@ export function repoTop() {
 }
 
 /**
- * The environment that hands a run the owner's settings files empty,
- * through crypto-price-fetchers' preload of stand-in settings, which the
- * run is started with.
+ * A tool's config.json in a folder that `XDG_CONFIG_HOME` names, where the
+ * tool reads it.
  *
- * @returns {Object<string, string>} The variables
+ * @param {string} configHome - The folder `XDG_CONFIG_HOME` names
+ * @param {string} tool - The tool's folder in the repo: `fetch-execution-address` or `get-validator-payments`
+ * @returns {string} The file's path
  */
-export function noOwnSettings() {
-  return standInSettings({
-    [path.join(repoTop(), "fetch-execution-address", "config.json")]: "{}",
-    [path.join(repoTop(), "get-validator-payments", "config.json")]: "{}",
-    [path.join(repoTop(), "config.json")]: "{}",
+export function userSettingsFile(configHome, tool) {
+  return ownSettingsFile(tool, settingsFolder, {
+    XDG_CONFIG_HOME: configHome,
   });
 }
 
 /**
- * Runs a program, a command line or an example, which reads the owner's
- * settings files empty unless `env` hands it others.
+ * Writes settings files of a test's own into a folder of the test's,
+ * laid out as the folder of the user's own files, and gives the
+ * environment that has a run read them there.
+ *
+ * @param {string} configHome - The test's folder, for `XDG_CONFIG_HOME` to name
+ * @param {Object<string, string>} files - The text of each tool's config.json, by the tool's folder in the repo
+ * @returns {{XDG_CONFIG_HOME: string}} The variable, to lay into the run's environment
+ */
+export function ownSettingsIn(configHome, files) {
+  for (const [tool, text] of Object.entries(files)) {
+    const file = userSettingsFile(configHome, tool);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+  return { XDG_CONFIG_HOME: configHome };
+}
+
+/**
+ * The environment that hides from a run the files of a user's that a
+ * clone kept in its own folders, through the tests' preload, which a run
+ * of node loads from `NODE_OPTIONS`.
+ *
+ * @returns {{NODE_OPTIONS: string}} The variable
+ */
+export function cloneFilesHidden() {
+  return { NODE_OPTIONS: `--import=${CLONE_FILES_HIDDEN_PRELOAD}` };
+}
+
+/**
+ * The environment that hands a run none of the owner's settings files: a
+ * folder of the tests' own in `XDG_CONFIG_HOME`, which no test writes,
+ * with each tool's config.json there, and the key store's, handed to the
+ * run empty, through crypto-price-fetchers' preload of stand-in settings,
+ * and the files of a user's a clone kept hidden (`cloneFilesHidden`):
+ * `NODE_OPTIONS` loads both preloads, the stand-ins' last.
+ *
+ * @returns {Object<string, string>} The variables
+ */
+export function noOwnSettings() {
+  const configHome = path.join(
+    os.tmpdir(),
+    "pulsechain-validator-analytics-test-no-config-home",
+  );
+  const keyStoreSettings = path.join(
+    ownFolder(settingsFolder, { XDG_CONFIG_HOME: configHome }),
+    "config.json",
+  );
+  return {
+    XDG_CONFIG_HOME: configHome,
+    NODE_OPTIONS: `${cloneFilesHidden().NODE_OPTIONS} --import=${STAND_IN_SETTINGS_PRELOAD}`,
+    ...standInSettings({
+      ...Object.fromEntries(
+        TOOLS.map((tool) => [userSettingsFile(configHome, tool), "{}"]),
+      ),
+      [keyStoreSettings]: "{}",
+    }),
+  };
+}
+
+/**
+ * Runs a program, a command line or an example, which reads none of the
+ * owner's settings files, and reads the settings `env` hands it.
  *
  * @param {string} script - The program
  * @param {string[]} args - Its arguments
  * @param {string} [cwd] - The folder it runs in
- * @param {Object<string, string>} [env={}] - More of the environment, laid over this process's and over the settings files handed empty, such as the time zone TZ names, or the stand-in settings `standInSettings` gives, which take the place of the empty ones
+ * @param {Object<string, string>} [env={}] - More of the environment, laid over this process's and over `noOwnSettings`, such as the time zone TZ names, or the `XDG_CONFIG_HOME` that `ownSettingsIn` gives
  * @returns {Promise<{code: number, stdout: string, stderr: string}>} How it ended
  */
 export async function run(script, args, cwd, env = {}) {
   try {
     const { stdout, stderr } = await promisify(execFile)(
       process.execPath,
-      ["--import", STAND_IN_SETTINGS_PRELOAD, script, ...args],
+      [script, ...args],
       {
         cwd,
         env: { ...process.env, ...noOwnSettings(), ...env },

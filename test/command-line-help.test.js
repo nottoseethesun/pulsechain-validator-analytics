@@ -7,8 +7,8 @@
  * The checks are crypto-price-fetchers' (`crypto-price-fetchers/lib/command-line-help`),
  * the owner's repo of code his projects share, so every repo holds its help
  * to the same rule. Each command line runs in a child process, from the
- * repo's top folder, with no way to the owner's keys, and with the owner's
- * settings files handed to it empty (`NO_OWN_SETTINGS`); a help is printed
+ * repo's top folder, with no way to the owner's keys, and with none of
+ * the owner's settings files (`NO_OWN_SETTINGS`); a help is printed
  * before anything is asked of the chain. `COMMAND_LINES` lists the two
  * tools, the key manager and its commands, the builder of the repo's
  * site on GitHub Pages, `bin/build-pages-site.js`,
@@ -32,28 +32,19 @@ import {
   helpOf,
   helpProblems,
 } from "crypto-price-fetchers/lib/command-line-help";
-import {
-  STAND_IN_SETTINGS_PRELOAD,
-  standInSettings,
-} from "crypto-price-fetchers/lib/stand-in-settings";
+import { noOwnSettings } from "./helpers/command-line-run.js";
 
 /** The repo's top folder. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /**
- * What each command line's help runs with: crypto-price-fetchers' preload
- * of stand-in settings, which hands it empty the owner's settings files a
- * help run from the repo's top could read: the address lookup's
- * `config.json`, beside its files, and the top `config.json`, which the
- * payments calculator reads in the folder it runs in.
+ * What each command line's help runs with: a folder of the user's own
+ * files of the tests' own, whose settings files crypto-price-fetchers'
+ * preload of stand-in settings hands it empty, with the files of a user's
+ * a clone kept hidden (`noOwnSettings`), so a help reads none of the
+ * owner's.
  */
-const NO_OWN_SETTINGS = Object.freeze({
-  NODE_OPTIONS: `--import=${STAND_IN_SETTINGS_PRELOAD}`,
-  ...standInSettings({
-    [path.join(REPO_TOP, "fetch-execution-address", "config.json")]: "{}",
-    [path.join(REPO_TOP, "config.json")]: "{}",
-  }),
-});
+const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
 
 /** crypto-price-fetchers' bins, by name, each with the file it runs, from its package.json. */
 const DEPENDENCY_BINS = Object.freeze(
@@ -88,6 +79,7 @@ const COMMAND_LINES = Object.freeze(
     { file: "bin/end-user/manage-api-keys.js", command: ["set"] },
     { file: "bin/end-user/manage-api-keys.js", command: ["check-password"] },
     { file: "bin/build-pages-site.js", command: [] },
+    { file: "bin/migrate-to-config-under-home-dir.js", command: [] },
     { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
     { file: DEPENDENCY_BINS["run-actionlint"], command: [] },
     { file: DEPENDENCY_BINS["run-zizmor"], command: [] },

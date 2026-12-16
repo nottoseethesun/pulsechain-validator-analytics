@@ -27,10 +27,10 @@ validators were paid over a period of time, by address.
   full exit returns, and the tips of the blocks they proposed on the
   execution layer, the side that runs transactions.
 
-The modules that do their work are also a package on npm,
-`pulsechain-validator-analytics`, which a program of your own installs
-([Run Programmatically](#run-programmatically)); the tools themselves run
-from a clone of the repo ([Install](#install)).
+The repo is also a package on npm, `pulsechain-validator-analytics`,
+which installs the tools as commands ([Install](#install)) and gives a
+program of your own the modules that do their work
+([Run Programmatically](#run-programmatically)).
 
 The tools run on Node, the program that runs JavaScript outside a
 browser. They ask a beacon node, which answers for the consensus layer,
@@ -43,33 +43,34 @@ such as EIP-55, slots, UTC and gwei, are in
 
 ### The Scripts
 
-The programs you run from a terminal are in `bin/end-user/`. Each has
-a sub-section below; [Run](#run) shows each at work.
+The programs you run from a terminal are in `bin/end-user/`, and the
+package installed from npm gives each as a command, which its
+sub-section below names; [Run](#run) shows each at work.
 
 #### fetch-execution-address.js
 
-The address lookup: it prints the execution address each validator's
-withdrawal credentials name, the address its withdrawals are paid to. Its
-code is the package in `fetch-execution-address/`, which this start file
-loads.
+The address lookup, the command `fetch-execution-address`: it prints the
+execution address each validator's withdrawal credentials name, the
+address its withdrawals are paid to. Its code is the package in
+`fetch-execution-address/`, which this start file loads.
 
 #### get-validator-payments.js
 
-The payments calculator: it works out the PLS paid to validators over a
-period of time, by address. Its code is the package in
-`get-validator-payments/`, which this start file loads.
-[Count a Tax Year](#count-a-tax-year) gives the commands for a whole tax
-year.
+The payments calculator, the command `get-validator-payments`: it works
+out the PLS paid to validators over a period of time, by address. Its
+code is the package in `get-validator-payments/`, which this start file
+loads. [Count a Tax Year](#count-a-tax-year) gives the commands for a
+whole tax year.
 
 #### manage-api-keys.js
 
 The key manager of crypto-price-fetchers, the owner's repo of code his
-projects share, which [Install](#install) brings: it lists the api keys
-the top `config-example.json` names, or your own `config.json` beside it
-in its place, saved or not, never showing a key's
-characters, and
-saves each key typed, encrypted with your password. The tools send no key
-today, so the list is empty.
+projects share, which [Install](#install) brings, the command
+`pulsechain-validator-analytics-api-keys`: it lists the api keys the top
+`config-example.json` names, or your own `config.json` in its place
+([Configure](#configure)), saved or not, never showing a key's
+characters, and saves each key typed, encrypted with your password. The
+tools send no key today, so the list is empty.
 
 ## Table of Contents
 
@@ -82,6 +83,8 @@ today, so the list is empty.
 - [Screenshot](#screenshot)
 - [Prerequisites](#prerequisites)
 - [Install](#install)
+  - [From npm](#from-npm)
+  - [From a Clone](#from-a-clone)
   - [Api Keys](#api-keys)
 - [Optional: Verify Download](#optional-verify-download)
 - [Update](#update)
@@ -163,13 +166,37 @@ holds):
   package manager that comes with it, which installs a project's packages
   and runs the commands its `package.json` names. The repo is built and
   tested with npm 12, on Node 24 and 26.
-- git, the version-control program, to clone the repo from GitHub, the
-  website that hosts it.
+- For a clone of the repo, git, the version-control program, to clone it
+  from GitHub, the website that hosts it.
 - The validators' indices or public keys.
 
 ---
 
 ## Install
+
+The tools install in either of two ways. The package on npm gives each
+as a command, which runs in any folder. A clone of the repo runs each
+with `node`, and is the way to change the code and run its tests
+([Lint & Test](#lint--test)). Both read your settings and keys from the
+same folder, the folder of your own files ([Configure](#configure)).
+
+### From npm
+
+```bash
+npm install --global pulsechain-validator-analytics
+```
+
+This installs the package from npm's registry, with the packages it runs
+on, crypto-price-fetchers among them, and `--global` puts its three
+commands on your path: `fetch-execution-address`,
+`get-validator-payments` and `pulsechain-validator-analytics-api-keys`.
+When npm's folder for what it installs with `--global` is one your user
+cannot write, as with some installs of Node on Linux, npm stops with
+`EACCES`;
+[npm's docs](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally)
+say how to give it a folder of your own.
+
+### From a Clone
 
 Clone the repo, then, from its top folder, install the top folder's
 packages, then each tool's. npm installs the packages each folder's
@@ -191,29 +218,41 @@ manager, which saves and lists the api keys; its bins
 line's help and of the repo's tracked files, which the tests run. Each
 tool's install brings what the tool runs on: commander, the package that
 reads its command line, and crypto-price-fetchers, whose helpers check a
-day, an url and a settings file, and give each request its time limit.
+day, an url and a settings file, find the folder of your own files, and
+give each request its time limit.
 
 ### Api Keys
 
 The tools send no api key today: the beacon node and the rpc endpoints
 take none. Should a service that takes one be added, its key is kept in
-`api-keys.json` here, which git ignores, encrypted with a password you
-choose, by crypto-price-fetchers' key store, which keeps keys as LP
-Ranger, the owner's bot that manages his 9mm V3 liquidity positions,
-keeps its own. The top `config-example.json` lists the services under
-`apiKeys`, and a list in your own `config.json` beside it takes its place;
-this repo's `npm run api-keys` runs the store's key manager, which lists
-their keys, never showing their characters, and saves each one asked
-for. A key is never a setting in a file, nor a command-line argument.
+`api-keys.json`, in the folder of your own files
+([Configure](#configure)), encrypted with a password you choose, by
+crypto-price-fetchers' key store, which keeps keys as LP Ranger, the
+owner's bot that manages his 9mm V3 liquidity positions, keeps its own.
+The top `config-example.json` lists the services under `apiKeys`, and a
+list in your own `config.json`, in the folder of your own files, takes
+its place; the
+command `pulsechain-validator-analytics-api-keys`, or `npm run api-keys`
+in a clone, runs the store's key manager, which lists their keys, never
+showing their characters, and saves each one asked for. A key is never a
+setting in a file, nor a command-line argument.
 
 ---
 
 ## Optional: Verify Download
 
-Shows that your clone is at the commit GitHub has, and that the packages
-npm installed are the ones the lockfiles name.
+Shows that what you installed is what the repo holds.
 
-git names each commit by a hash of its files and its history, so a
+From npm, npm checks each package it downloads against the hash npm's
+registry keeps for it, its `integrity`, and stops when one differs. Each
+version after the first, 1.0.0, is staged on npm by the repo's workflow
+on GitHub, and carries provenance, a signed statement of the repository,
+workflow and commit that built it, which the package's page on npm's
+site shows ([A Release](docs/publish-to-npm.md#a-release)).
+
+From a clone, the steps below show that your clone is at the commit
+GitHub has, and that the packages npm installed are the ones the
+lockfiles name. git names each commit by a hash of its files and its history, so a
 commit's name changes when any of its files does, and two clones at
 commits of the same name hold the same files. From the repo's top folder,
 these print the commit you have and the commit GitHub has for `main`; the
@@ -236,8 +275,14 @@ pins.
 
 ## Update
 
-From the repo's top folder, take the newest commit of `main`, then install
-the packages its lockfiles name:
+From npm, install the newest version in place of yours:
+
+```bash
+npm install --global pulsechain-validator-analytics@latest
+```
+
+From a clone, from the repo's top folder, take the newest commit of
+`main`, then install the packages its lockfiles name:
 
 ```bash
 git pull
@@ -246,18 +291,35 @@ npm ci --prefix fetch-execution-address
 npm ci --prefix get-validator-payments
 ```
 
-The tools' `config.json` files are yours, and git ignores them, so a pull
-leaves them as they are; a newer commit may change the shipped defaults
-in a `config-example.json`, which any setting of yours stays laid over.
+Your settings and keys are in the folder of your own files, apart from
+the code ([Configure](#configure)), so an update leaves them as they
+are; a newer version may change the shipped defaults in a
+`config-example.json`, which any setting of yours stays laid over.
+[Configure](#configure) gives the command that moves a file of yours
+kept in a clone's folders there.
 
 ---
 
 ## Uninstall
 
-From the folder that holds it, delete the repo's folder:
+From npm:
+
+```bash
+npm uninstall --global pulsechain-validator-analytics
+```
+
+A clone: from the folder that holds it, delete the repo's folder:
 
 ```bash
 rm -rf pulsechain-validator-analytics
+```
+
+Neither deletes your settings and keys, in the folder of your own files
+([Configure](#configure)). To delete them too, delete that folder, here
+in `~/.config`, where it is unless you set `XDG_CONFIG_HOME`:
+
+```bash
+rm -rf ~/.config/pulsechain-validator-analytics
 ```
 
 ---
@@ -270,8 +332,16 @@ under its Usage, more examples, of the options and cases that take more;
 the payments calculator's also gives, under
 [Count a Tax Year](#count-a-tax-year), the commands for a whole tax year.
 The last, [Run Programmatically](#run-programmatically), is for a program
-of your own that installs the tools' modules from npm. Each command line answers `--help` with its options, more
-examples and its exit codes, and
+of your own that installs the tools' modules from npm.
+
+Each example runs a command the package installs
+([From npm](#from-npm)), in any folder. In a clone, the same command line
+runs with `node` and its start file, from the repo's top folder:
+`node bin/end-user/fetch-execution-address.js` in place of
+`fetch-execution-address`, `node bin/end-user/get-validator-payments.js`
+in place of `get-validator-payments`, and `npm run api-keys --` in place
+of `pulsechain-validator-analytics-api-keys`. Each command line answers
+`--help` with its options, more examples and its exit codes, and
 [`docs/project-commands.md`](docs/project-commands.md) lists every
 command with its flags. A validator is named by its index, such as
 `12345`, or its public key, `0x` and 96 hex digits; several are separated
@@ -280,15 +350,15 @@ by commas.
 ### fetch-execution-address.js
 
 ```bash
-node bin/end-user/fetch-execution-address.js --ids 12345
+fetch-execution-address --ids 12345
 ```
 
-This prints the execution address of one validator, by its index, run
-from the repo's top folder. `bin/end-user/fetch-execution-address.js`, the address lookup, prints the
-execution address each validator's withdrawal credentials name, read from
-the beacon node at `--beacon-url`, the one its settings name unless given
-([Configure](#configure)). It runs from any folder. `npm start -- <options>`,
-in `fetch-execution-address/`, runs the same command line.
+This prints the execution address of one validator, by its index.
+`fetch-execution-address`, the address lookup, prints the execution
+address each validator's withdrawal credentials name, read from the
+beacon node at `--beacon-url`, the one its settings name unless given
+([Configure](#configure)). In a clone, `npm start -- <options>`, in
+`fetch-execution-address/`, runs the same command line.
 
 #### Usage of fetch-execution-address.js
 
@@ -296,10 +366,16 @@ The addresses of two validators, one by index and one by public key,
 from a beacon node on this computer:
 
 ```bash
-node bin/end-user/fetch-execution-address.js --ids 12345,<public-key> --beacon-url http://localhost:5052
+fetch-execution-address --ids 12345,<public-key> --beacon-url http://localhost:5052
 ```
 
-The same first lookup, through npm, from the tool's folder:
+The first lookup above, in a clone, from the repo's top folder:
+
+```bash
+node bin/end-user/fetch-execution-address.js --ids 12345
+```
+
+The same, through npm, from the tool's folder:
 
 ```bash
 cd fetch-execution-address
@@ -309,8 +385,7 @@ npm start -- --ids 12345
 ### get-validator-payments.js
 
 ```bash
-cd get-validator-payments
-node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
+get-validator-payments --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
 ```
 
 This prints what two validators were paid in 2026, by address: from the
@@ -322,19 +397,18 @@ last minutes of 2025 count in 2026. So run it once the period is over: a
 run before then counts only the blocks finalized so far, and says so, and
 a run for a period that has not begun on the chain stops with an error
 ([The Payments Calculator](docs/architecture.md#the-payments-calculator)).
-`bin/end-user/get-validator-payments.js`, the payments calculator, works
-out the PLS paid to the validators named from `--start` to `--end`, both
+`get-validator-payments`, the payments calculator, works out the PLS
+paid to the validators named from `--start` to `--end`, both
 counted, to the second, by address. Each is a date and a time on the
 24-hour clock, written `YYYY-MM-DD HH:MM:SS`, so a day's last second is
 `23:59:59`, and goes in quotes, since it holds a space. Both are read in
 your computer's time zone unless `--tz`, or `timezone` in your
 `config.json`, names another, and before it counts, the calculator prints
 the period, in that zone and in UTC. It reads its shipped defaults beside
-its code, and `config.json` in the folder it runs in
-([Configure](#configure)), so it runs from `get-validator-payments/`,
-where a `config.json` of your own, which git ignores, lies beside the
-shipped `config-example.json`.
-`npm start -- <options>` in that folder runs the same command line.
+its code, with your `config.json` laid over them
+([Configure](#configure)), whichever folder it runs in. In a clone,
+`npm start -- <options>`, in `get-validator-payments/`, runs the same
+command line.
 
 It prints its progress as it counts and then, last, what it counted, as
 JSON:
@@ -359,33 +433,37 @@ JSON:
 Each command below counts a whole tax year, from the first second of its
 first day, `00:00:00`, through the last second of its last day,
 `23:59:59` on the 24-hour clock, both counted. Run it once the year is
-over, in `get-validator-payments/`, with your own validators, by index
-or public key, separated by commas, in place of `12345,12346`.
+over, in any folder, with your own validators, by index or public key,
+separated by commas, in place of `12345,12346`.
 
 The tax year 2026, where it is the calendar year, in your computer's time
-zone unless `timezone` in your `config.json` names another, from the
-repo's top folder:
+zone unless `timezone` in your `config.json` names another:
 
 ```bash
-cd get-validator-payments
-node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
+get-validator-payments --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
 ```
 
 The same year in the time zone of the place whose tax year it is, here
 New York's, wherever the computer is:
 
 ```bash
-node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59" --tz America/New_York
+get-validator-payments --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59" --tz America/New_York
 ```
 
 A tax year that is not the calendar year, here the United Kingdom's
 2026-27, from 6 April 2026 through 5 April 2027, in London's time:
 
 ```bash
-node ../bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-04-06 00:00:00" --end "2027-04-05 23:59:59" --tz Europe/London
+get-validator-payments --ids 12345,12346 --start "2026-04-06 00:00:00" --end "2027-04-05 23:59:59" --tz Europe/London
 ```
 
-The tax year 2026 through npm, in the same folder:
+The tax year 2026 in a clone, from the repo's top folder:
+
+```bash
+node bin/end-user/get-validator-payments.js --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
+```
+
+The same, through npm, in `get-validator-payments/`:
 
 ```bash
 npm start -- --ids 12345,12346 --start "2026-01-01 00:00:00" --end "2026-12-31 23:59:59"
@@ -419,10 +497,10 @@ block and for each of its transactions' receipts. What one validator was
 paid on one day, in UTC, a period of 8,640 slots:
 
 ```bash
-node ../bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
+get-validator-payments --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
 ```
 
-The same day, through npm:
+The same day, in a clone, through npm, in `get-validator-payments/`:
 
 ```bash
 npm start -- --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC
@@ -431,13 +509,14 @@ npm start -- --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:5
 ### manage-api-keys.js
 
 ```bash
-npm run api-keys
+pulsechain-validator-analytics-api-keys
 ```
 
 This lists each key the project's `apiKeys` names, saved or not, never
-showing its characters, and asks for each one not saved: `npm run
-api-keys` runs `bin/end-user/manage-api-keys.js`, the key manager. The tools send
-no key today, so it lists none.
+showing its characters, and asks for each one not saved:
+`pulsechain-validator-analytics-api-keys` runs
+`bin/end-user/manage-api-keys.js`, the key manager, as `npm run api-keys`
+does in a clone. The tools send no key today, so it lists none.
 
 #### Usage of manage-api-keys.js
 
@@ -452,21 +531,21 @@ its exit code, 0 when it does; while no key is saved, any password does.
 Run with no `API_KEYS_PASSWORD` set, it says so and ends with exit code 1:
 
 ```bash
-npm run api-keys -- check-password
+pulsechain-validator-analytics-api-keys check-password
 ```
 
 Its commands, with examples and its exit codes:
 
 ```bash
-npm run api-keys -- --help
+pulsechain-validator-analytics-api-keys --help
 ```
 
 ### Run Programmatically
 
 The address lookup's module, the payments calculator's and the module
-that reads a date and time in a time zone are a package on npm,
-`pulsechain-validator-analytics`, which a program of your own installs
-without a clone of the repo; the tools above run from a clone.
+that reads a date and time in a time zone are in the same package, which
+a program of your own installs in its own project, with
+`npm install pulsechain-validator-analytics`, and imports by name.
 [`docs/run-programmatically.md`](docs/run-programmatically.md) shows the
 package's use from a program of your own: the install, and an example
 program for each use.
@@ -476,26 +555,61 @@ program for each use.
 ## Configure
 
 Each tool reads its shipped defaults first: the `config-example.json` in
-its folder, which git keeps and which holds every setting the tool reads,
-each with its default. A setting in its `config.json` takes the place of
-the same one there, so that file needs only the settings you change, and
-without it the tool runs on the shipped defaults. To change a setting,
-copy the `config-example.json` to `config.json` in the same folder and
-edit the copy. Before a tool takes a
-setting, it checks each file against its JSON Schema, a description of the
-keys the file may hold and the kind of value each takes: a key it does not
-read, a value of the wrong kind, or a setting the shipped defaults leave
-out stops the run, with every problem listed, one line each.
+its folder, beside its code, which holds every setting the tool reads,
+each with its default. Your own settings, and the key store's files, are
+in the folder of your own files, in your home folder:
+`~/.config/pulsechain-validator-analytics/`, or
+`pulsechain-validator-analytics/` in the folder `XDG_CONFIG_HOME` names,
+when it names one by its full path. A clone and the installed package
+read the same files there, and an update of either leaves them as they
+are. Each command line's `--help` names its `config.json` there by its
+full path.
+
+| File, in the folder of your own files | What it holds |
+| ------------------------------------- | ------------- |
+| `fetch-execution-address/config.json` | The address lookup's settings |
+| `get-validator-payments/config.json` | The payments calculator's settings |
+| `config.json` | The services whose keys the key store keeps, `apiKeys`, in place of the shipped list |
+| `api-keys.json` | Those keys, encrypted, which the key manager writes ([Api Keys](#api-keys)) |
+
+No program reads a `config.json` or an `api-keys.json` in the repo's
+folders, nor in the package's. While a clone holds one, beside a
+`config-example.json`, the command that would read it stops, with exit
+code 1, and names it. This program, run in the clone's top folder,
+moves each such file to the same place in the folder of your own files,
+making the folders it lies in, or none, naming each, when one is there
+already:
+
+```bash
+node bin/migrate-to-config-under-home-dir.js
+```
+
+A setting in a tool's `config.json` takes the place of the same one in
+its shipped defaults, so that file needs only the settings you change,
+and without it the tool runs on the shipped defaults. To change a
+setting, make the tool's folder there, and in it a `config.json` that
+holds the setting, here the time zone the payments calculator reads
+`--start` and `--end` in, with the folder in `~/.config`:
+
+```bash
+mkdir -p ~/.config/pulsechain-validator-analytics/get-validator-payments
+echo '{ "timezone": "America/New_York" }' > ~/.config/pulsechain-validator-analytics/get-validator-payments/config.json
+```
+
+Before a tool takes a setting, it checks each file against its JSON
+Schema, a description of the keys the file may hold and the kind of
+value each takes: a file that is not JSON, a key it does not read, a
+value of the wrong kind, or a setting the shipped defaults leave out
+stops the run, with every problem listed, one line each, each naming its
+file.
 
 The address lookup has two settings: `beacon_url`, the beacon node's api
 it asks unless `--beacon-url` names another, and `request_timeout_ms`, how
 long a lookup may go without an answer before it gives its error in place
-of the address, in milliseconds, from 1 to 2147483647. Its `config.json`,
-beside `fetch-execution-address/config-example.json`, is yours, and git
-ignores it. The payments calculator reads its shipped defaults in
-`get-validator-payments/config-example.json` and `config.json` in the
-folder it runs in, `get-validator-payments/config.json` in the examples,
-which is yours too:
+of the address, in milliseconds, from 1 to 2147483647. Its shipped
+defaults are in `fetch-execution-address/config-example.json`. The
+payments calculator's are in `get-validator-payments/config-example.json`,
+and it reads these settings:
 
 | Setting | What it sets |
 | ------- | ------------ |
@@ -511,9 +625,10 @@ which is yours too:
 | `timezone` | the time zone `--start` and `--end` are read in when `--tz` is not given: one named in full, such as `"America/New_York"`, or `"UTC"`, as `--tz` takes it, or `null`, as shipped, for your computer's time zone |
 
 The top `config-example.json` holds only `apiKeys`, the services whose
-keys the key store keeps: none today. Beside each `config.json` is a
-`config-example.json`, which git keeps; every `config.json` is yours,
-which git ignores, and needs only the settings that differ.
+keys the key store keeps: none today. Each `config-example.json` named
+here is in the repo's folder in a clone, and in the package's folder
+where it is installed: `pulsechain-validator-analytics/` in the folder
+`npm root --global` prints.
 
 ### RPC Endpoints
 
@@ -547,7 +662,8 @@ checks JavaScript against rules; markdownlint, which checks the form of
 Markdown files; the check of Prettier, a program that formats code;
 actionlint, which checks the GitHub Actions workflow files; zizmor, which
 checks them for security problems; and knip, which finds files nothing
-uses. From the repo's top folder, after the installs:
+uses. From the repo's top folder, after the installs of
+[From a Clone](#from-a-clone):
 
 ```bash
 npm run lint      # the linters above
@@ -571,8 +687,9 @@ validators, which anyone can read, and print it. They need only the
 validators' indices or public keys, which are public.
 
 No api key is sent today. Should one be added, it is kept as
-[Api Keys](#api-keys) describes: encrypted in `api-keys.json` by
-AES-256-GCM with a key made from your password by PBKDF2-SHA512 at
+[Api Keys](#api-keys) describes: encrypted in `api-keys.json`, in the
+folder of your own files, by AES-256-GCM with a key made from your
+password by PBKDF2-SHA512 at
 600,000 rounds, as LP Ranger keeps its keys, with the password kept
 nowhere on disk.
 

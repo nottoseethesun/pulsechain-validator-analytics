@@ -2,14 +2,18 @@
  * The system test of the package, which runs only when asked, with
  * `npm run test:lxd`, and never in the gate: on a fresh Ubuntu in a
  * container of LXD, the gate passes in a copy of the repo after its three
- * installs; and the package npm packs installs as a dependency of another
+ * installs; the package npm packs installs as a dependency of another
  * project, by the steps of `docs/run-programmatically.md`'s Install, every
  * package from npm's registry, none with an install script waiting on its
  * review and none `npm audit` reports at high severity, and each module it
- * exports imports there, and works, with no request outside the container.
- * In a second fresh container, the version npm's registry gives as
- * `latest` installs by `npm install pulsechain-validator-analytics` in a
- * new project, after the same steps, and works there. npm is the major version CI installs.
+ * exports imports there, and works, with no request outside the container;
+ * and it installs with `npm install --global`, which puts its commands on
+ * the path, each of which answers `--help` and reads the user's files in
+ * `~/.config/pulsechain-validator-analytics/`. In a second fresh container,
+ * the version npm's registry gives as `latest` installs by
+ * `npm install pulsechain-validator-analytics` in a new project, and by
+ * `npm install --global pulsechain-validator-analytics`, and works there
+ * as the archive did. npm is the major version CI installs.
  * @module test/system/lxd-package.test
  *
  * The steps are crypto-price-fetchers' system test's
@@ -46,6 +50,7 @@ import {
   notFromTheRegistry,
   npmMajorOf,
   remove,
+  writingFile,
 } from "crypto-price-fetchers/lib/lxd-system-test";
 import {
   exportedSubpaths,
@@ -82,6 +87,15 @@ const GUEST_PACKS = `${HOME}/packs`;
 
 /** The project of the container's user that installs the package. */
 const GUEST_PROJECT = `${HOME}/project`;
+
+/**
+ * The folder of the user's own files in the container: in `~/.config`,
+ * since the container's user's environment names no `XDG_CONFIG_HOME`.
+ */
+const GUEST_OWN_FOLDER = `${HOME}/.config/${PACKAGE}`;
+
+/** A beacon api of the user's own, which no shipped setting names. */
+const OWN_BEACON_URL = "http://localhost:5052";
 
 /**
  * The repo's top folder here.
@@ -156,18 +170,55 @@ async function assertSystemContainer(name, limitMs) {
 /**
  * Installs the package in the container's project by the steps of
  * `docs/run-programmatically.md`'s Install: makes the project's
- * package.json, overrides the ws that ethers names with the repo's own
- * range, and installs the package.
+ * package.json, and installs the package.
  *
  * @param {function(string[]): Promise<string>} user - Runs a command as the container's user, in the project
  * @param {string} spec - What npm installs: the package's archive, or its name
  * @returns {Promise<void>}
  */
 async function installAsTheDocSays(user, spec) {
-  const range = repoJson("package.json").overrides.ethers.ws;
   await user(["npm", "init", "-y"]);
-  await user(["npm", "pkg", "set", `overrides.ethers.ws=${range}`]);
   await user(["npm", "install", spec]);
+}
+
+/**
+ * Checks the commands an install with `npm install --global` gives, as
+ * the installed package's own package.json names them: each, run by its
+ * name from the user's home, answers `--help`; the address lookup reads
+ * the user's config.json in the folder of the user's own files, whose
+ * beacon api its help then shows as the default; and the key manager's
+ * help names its own command, which runs in any folder, and the
+ * config.json in that folder, never `npm run`; and the unlock script,
+ * sourced by bash from the installed package's folder, where
+ * `docs/engineering.md` says it is, answers `--help`.
+ *
+ * @param {function(string[]): Promise<string>} user - Runs a command as the container's user, in the user's home
+ * @returns {Promise<void>}
+ */
+async function checkCommands(user) {
+  const root = (await user(["npm", "root", "--global"])).trim();
+  const { bin } = JSON.parse(
+    await user(["cat", `${root}/${PACKAGE}/package.json`]),
+  );
+  for (const command of Object.keys(bin))
+    assert.match(await user([command, "--help"]), /^Usage: /, command);
+  const lookup = "fetch-execution-address";
+  await user(
+    writingFile(
+      `${GUEST_OWN_FOLDER}/${lookup}/config.json`,
+      JSON.stringify({ beacon_url: OWN_BEACON_URL }),
+    ),
+  );
+  const lookupHelp = (await user([lookup, "--help"])).replace(/\s+/g, " ");
+  assert.ok(lookupHelp.includes(`(default: "${OWN_BEACON_URL}")`), lookupHelp);
+  const keys = `${PACKAGE}-api-keys`;
+  const keysHelp = await user([keys, "--help"]);
+  assert.ok(keysHelp.startsWith(`Usage: ${keys} `), keysHelp);
+  assert.ok(keysHelp.includes(`${GUEST_OWN_FOLDER}/config.json`), keysHelp);
+  assert.ok(!keysHelp.includes("npm run"), keysHelp);
+  const unlock = `${root}/${PACKAGE}/bin/unlock-api-keys.sh`;
+  const unlockHelp = await user(["bash", "-c", `source "${unlock}" --help`]);
+  assert.match(unlockHelp, /^Usage: source /, unlock);
 }
 
 /**
@@ -310,6 +361,17 @@ describe(
         await checkInstall(user);
       },
     );
+
+    it(
+      "installs from the archive npm packs with npm install --global, which puts its commands on the path: each answers --help in any folder, the address lookup reads the user's config.json in ~/.config/pulsechain-validator-analytics/, and the key manager names its own command",
+      { timeout: INSTALL_LIMIT_MS },
+      async () => {
+        const options = { limitMs: INSTALL_LIMIT_MS };
+        const user = (command) => asTheUser(container, command, options);
+        await user(["npm", "install", "--global", guestArchive()]);
+        await checkCommands(user);
+      },
+    );
   },
 );
 
@@ -351,6 +413,17 @@ describe(
         ).version;
         assert.equal(installed, latest.trim());
         await checkInstall(user);
+      },
+    );
+
+    it(
+      "installs the registry's latest version with npm install --global, which puts its commands on the path, and they work as the archive's do",
+      { timeout: INSTALL_LIMIT_MS },
+      async () => {
+        const options = { limitMs: INSTALL_LIMIT_MS };
+        const user = (command) => asTheUser(container, command, options);
+        await user(["npm", "install", "--global", PACKAGE]);
+        await checkCommands(user);
       },
     );
   },

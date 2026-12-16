@@ -8,9 +8,10 @@
  * in UTC; and a run whose output's reader stops reading.
  * @module test/command-line-period.test
  *
- * The calculator reads config.json from the folder it runs in, so each run
- * is in a temp folder of the test's own, removed afterwards, with a
- * config.json that names the stand-in. The stand-in's slots are an hour
+ * The calculator reads the user's config.json in the folder of the user's
+ * own files, which `XDG_CONFIG_HOME` names, so each run is handed a temp
+ * folder of the test's own there, removed afterwards, which holds a
+ * config.json that names the stand-in (`ownSettingsIn`). The stand-in's slots are an hour
  * long, from genesis at 2025-12-31 00:00:00 UTC, so a slot's number is the
  * hours since then: 2026-01-01 00:00:00 UTC is slot 24. A run's
  * environment sets TZ, the computer's time zone as Node reads it, when the
@@ -31,7 +32,13 @@ import {
   START,
 } from "./helpers/payments-chain.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
-import { repoTop, run } from "./helpers/command-line-run.js";
+import {
+  cloneFilesHidden,
+  ownSettingsIn,
+  repoTop,
+  run,
+  userSettingsFile,
+} from "./helpers/command-line-run.js";
 
 /** The payments calculator's command line: its start file in bin/end-user/. */
 const PAYMENTS = path.join(
@@ -68,20 +75,23 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
   });
 
   /**
-   * Runs the calculator in the test's folder, with config.json's settings,
-   * some changed, its answers kept apart from those of the runs before.
+   * Runs the calculator with the settings of the user's config.json, in
+   * the test's folder, some changed, its answers kept apart from those of
+   * the runs before.
    *
    * @param {string[]} args - The arguments
    * @param {{env: (Object<string, string>|undefined), settings: (Object|undefined)}} [more] - More of the environment, such as TZ, and the settings changed, such as timezone
    * @returns {Promise<{code: number, stdout: string, stderr: string, slots: number[]}>} How it ended, and the slots it asked for, in order
    */
   async function runWith(args, { env, settings } = {}) {
-    fs.writeFileSync(
-      path.join(folder, "config.json"),
-      JSON.stringify({ ...paymentsConfig(standIn), ...settings }),
-    );
+    const own = ownSettingsIn(folder, {
+      "get-validator-payments": JSON.stringify({
+        ...paymentsConfig(standIn),
+        ...settings,
+      }),
+    });
     standIn.asked.length = 0;
-    const ended = await run(PAYMENTS, args, folder, env);
+    const ended = await run(PAYMENTS, args, undefined, { ...env, ...own });
     const slots = standIn.asked
       .filter((asked) => asked.includes("/eth/v1/beacon/blocks/"))
       .map((asked) => Number(asked.split("/").pop()))
@@ -132,7 +142,7 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
     assert.deepEqual(ended.slots, slotsFrom(15, 38));
   });
 
-  it("reads them in timezone of config.json when --tz is not given, in place of this computer's, and in --tz's zone when it is", async () => {
+  it("reads them in timezone of the user's config.json when --tz is not given, in place of this computer's, and in --tz's zone when it is", async () => {
     const settings = { timezone: "asia/tokyo" };
     const env = { TZ: "America/New_York" };
     const set = await runOverTheDay([], { env, settings });
@@ -144,7 +154,7 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
     assert.deepEqual(typed.slots, slotsFrom(24, 47));
   });
 
-  it("refuses a timezone in config.json that is no time zone named in full, such as EST, naming it, before it asks anything", async () => {
+  it("refuses a timezone in the user's config.json that is no time zone named in full, such as EST, naming it and the file, before it asks anything", async () => {
     const ended = await runOverTheDay(["--tz", "UTC"], {
       settings: { timezone: "EST" },
     });
@@ -152,7 +162,7 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
     assert.deepEqual(standIn.asked, []);
     assert.ok(
       ended.stderr.includes(
-        `config.json → timezone must be a time zone named in full, such as America/New_York, or UTC, or null for this computer's time zone; it is "EST"`,
+        `${userSettingsFile(folder, "get-validator-payments")} → timezone must be a time zone named in full, such as America/New_York, or UTC, or null for this computer's time zone; it is "EST"`,
       ),
       ended.stderr,
     );
@@ -168,14 +178,14 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
     );
   });
 
-  it("stops, saying how to name a zone, when this computer's time zone cannot be read, from a TZ that names no zone or one set empty, and neither --tz nor timezone names one", async () => {
+  it("stops, saying how to name a zone, with the full path of the user's config.json, when this computer's time zone cannot be read, from a TZ that names no zone or one set empty, and neither --tz nor timezone names one", async () => {
     for (const tz of ["Mars/Olympus_Mons", ""]) {
       const ended = await runOverTheDay([], { env: { TZ: tz } });
       assert.equal(ended.code, 1, tz);
       assert.deepEqual(standIn.asked, []);
       assert.equal(
         ended.stderr,
-        "error: this computer's time zone cannot be read; name one with --tz, such as --tz America/New_York, or with timezone in config.json.\n",
+        `error: this computer's time zone cannot be read; name one with --tz, such as --tz America/New_York, or with timezone in ${userSettingsFile(folder, "get-validator-payments")}.\n`,
       );
     }
   });
@@ -249,10 +259,9 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
   });
 
   it("ends with exit code 1 when the program reading its output stops reading before the totals reach it", async () => {
-    fs.writeFileSync(
-      path.join(folder, "config.json"),
-      JSON.stringify(paymentsConfig(standIn)),
-    );
+    const own = ownSettingsIn(folder, {
+      "get-validator-payments": JSON.stringify(paymentsConfig(standIn)),
+    });
     const code = await new Promise((resolve, reject) => {
       const child = spawn(
         process.execPath,
@@ -260,7 +269,11 @@ describe("bin/end-user/get-validator-payments.js, its period, its time zone and 
           ...[PAYMENTS, "--ids", String(OURS.index), "--start", START],
           ...["--end", END, "--tz", "UTC"],
         ],
-        { cwd: folder, stdio: ["ignore", "pipe", "ignore"] },
+        {
+          cwd: folder,
+          env: { ...process.env, ...cloneFilesHidden(), ...own },
+          stdio: ["ignore", "pipe", "ignore"],
+        },
       );
       // The reader takes the first line and stops, as head -1 does
       child.stdout.once("data", () => child.stdout.destroy());

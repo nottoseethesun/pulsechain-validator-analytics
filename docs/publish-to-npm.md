@@ -3,10 +3,12 @@
 The package this repo publishes on npm's registry, the service
 `npm install` takes packages from, as `pulsechain-validator-analytics`:
 what it holds, how a version of it reaches the registry, and its system
-test, which runs only when asked. A program of your own installs the
-package with `npm install pulsechain-validator-analytics`, with no clone
-of the repo; [`run-programmatically.md`](run-programmatically.md) shows
-its use. The package is published as crypto-price-fetchers, the owner's
+test, which runs only when asked. With no clone of the repo,
+`npm install --global pulsechain-validator-analytics` installs its
+commands ([Install](../README.md#install)), and
+`npm install pulsechain-validator-analytics`, in a project of your own,
+its modules, which [`run-programmatically.md`](run-programmatically.md)
+shows at work. The package is published as crypto-price-fetchers, the owner's
 repo of code his projects share, is: staged by a workflow, and published
 once the owner approves it.
 
@@ -28,26 +30,40 @@ once the owner approves it.
 
 ## The Package
 
-The package holds the modules a program of your own imports, and no
-tool: the address lookup's module,
+The package holds what the repo gives a user, and leaves out what only
+the repo's development uses, such as the tests, the settings of the lint
+and the workflows. That is the owner's decision of 2026-12-16. It holds:
+
+- the start file of each command line, in `bin/end-user/`, which `bin`
+  names as a command: `fetch-execution-address`, the address lookup;
+  `get-validator-payments`, the payments calculator; and
+  `pulsechain-validator-analytics-api-keys`, the key manager of
+  crypto-price-fetchers, the owner's repo of code his projects share, run
+  for this project;
+- each tool's code, its command line and the module that does its work,
+  with its shipped defaults, its `config-example.json`, and the top
+  `config-example.json`, which lists the services whose keys the key
+  store keeps;
+- `bin/unlock-api-keys.sh`, which a terminal sources to keep the key
+  store's password;
+- the docs: the files of `docs/`, and each tool's README.
+
+A program of your own imports three of the modules: the address lookup's,
 `fetch-execution-address/execution-address.js`; the payments
 calculator's, `get-validator-payments/fetch-validator-payments.js`; and
 the module that reads a date and time in a time zone,
 `get-validator-payments/local-time.js`
-([The Tools](architecture.md#the-tools)). The tools, each run at a
-terminal, run from a clone of the repo, which holds their settings files
-and the api keys, and installs each tool's packages in its folder
-([Install](../README.md#install)). npm empties a package's folder each
-time it installs a newer version, so a settings file or a key kept there
-would be lost. That is the owner's decision of 2026-12-15.
+([The Tools](architecture.md#the-tools)). A user's settings and keys are
+no part of the package: [The User's Files](architecture.md#the-users-files)
+says where they are kept, and why.
 
 npm publishes what `npm pack` makes of the repo: an archive of the files
 the package ships, with its `package.json`, which says what the package
 is and what it needs. Three tests hold the package to the rules below:
 
-- `test/npm-package.test.js` holds it to its name, its repository, the
-  absence of `private`, of `bin`, of `main` and of any script npm runs as
-  it installs or packs a package, its exports, and what
+- `test/npm-package.test.js` holds it to its name, its repository, its
+  commands, the absence of `private`, of `main` and of any script npm
+  runs as it installs or packs a package, its exports, and what
   `npm pack --dry-run` lists;
 - `test/run-programmatically.test.js` holds the examples of
   [`run-programmatically.md`](run-programmatically.md) to importing only
@@ -68,11 +84,12 @@ installs it:
 | `repository` | The repo on GitHub: `{"type": "git", "url": "git+https://github.com/nottoseethesun/pulsechain-validator-analytics.git"}`. | npm's trust in the workflow that stages a version ([The Setup on npm](#the-setup-on-npm)) takes the repository from it when no other is named, and npm checks a version's provenance against it. |
 | `license` | `Apache-2.0`, the repo's licence, as SPDX, the standard list of licences' short names, names it. | npm's site shows it. |
 | `engines` | `>=24`, the oldest major version of Node the repo supports. | npm warns at an install on a Node it does not name. |
+| `bin` | Each command and the start file it runs, in `bin/end-user/`, whose first line, `#!/usr/bin/env node`, has the system run it with Node. | `npm install --global` links each command into a folder on the path. The key manager's command names the project, since crypto-price-fetchers' key manager is run by several of the owner's packages, and one path holds the commands of every package a computer installs with `--global`. |
 | `exports` | Each module a program imports, by a name under the package's, such as `pulsechain-validator-analytics/get-validator-payments/local-time` for `get-validator-payments/local-time.js`, and `package.json`. | Node lets a program import only those, by those names, so a file the package ships for its modules to read, such as a `config-example.json`, is no part of what a program relies on. |
 | `files` | What the package ships ([What It Ships](#what-it-ships)). | Without it, npm ships every file in the repo's folder that the `.gitignore` does not ignore: the tools, the tests, the docs, and any file git does not keep yet. |
 
-The package has no `bin`, since it gives no command; no `main`, since a
-program imports each module by its own name; and no `private`, a field
+The package has no `main`, since a program imports each module by its
+own name; and no `private`, a field
 that makes npm refuse to publish or stage a package. Nor has it a script
 npm runs as it installs or packs a package. npm runs `preinstall`,
 `install` and `postinstall` as it installs a package, so installing this
@@ -84,38 +101,51 @@ instead ([Lint](engineering.md#lint)).
 
 ### What It Ships
 
-`files` names each file the package ships of the repo's own:
+`files` names what the package ships of the repo's own, each file by its
+path, and `docs/` as a folder:
 
 ```json
 "files": [
+  "bin/end-user/fetch-execution-address.js",
+  "bin/end-user/get-validator-payments.js",
+  "bin/end-user/manage-api-keys.js",
+  "bin/unlock-api-keys.sh",
+  "config-example.json",
+  "docs/",
+  "fetch-execution-address/README.md",
   "fetch-execution-address/config-example.json",
   "fetch-execution-address/execution-address.js",
+  "fetch-execution-address/fetch-execution-address.js",
+  "get-validator-payments/README.md",
   "get-validator-payments/config-example.json",
   "get-validator-payments/fetch-validator-payments.js",
-  "get-validator-payments/local-time.js"
+  "get-validator-payments/index.js",
+  "get-validator-payments/local-time.js",
+  "lib/own-folder.js",
+  "lib/validator-ids.js",
+  "tools/migration/files-left-in-clone.js"
 ]
 ```
 
-The modules a program imports ship with the files they read as they run:
-each tool's shipped defaults, the `config-example.json` beside its code,
-which hold every setting it reads ([Configure](../README.md#configure)).
-The address lookup's `readShippedSettings` reads its own, and
-`readSettings` lays the `config.json` beside them over them; an installed
-package has none there, so the shipped beacon api, PulseChain's own,
-holds, and a program that asks another beacon node gives its api to
-`fetchValidatorExecutionAddress`. The payments calculator's `readConfig`
-lays the `config.json` of the folder the program runs in, when it holds
-one, over its shipped defaults. npm adds `package.json`, the README and
+Each tool ships with the file it reads as it runs, its shipped defaults,
+the `config-example.json` beside its code, which holds every setting it
+reads ([Configure](../README.md#configure)). The address lookup's
+`readSettings` and the payments calculator's `readConfig` lay the user's
+`config.json` over them, from the folder of the user's own files, for a
+command and a program of your own alike; without it, the shipped defaults
+hold. npm adds `package.json`, the README and
 the licence to every package, whatever `files` says, and never ships
 `.git`, `node_modules` or `package-lock.json`.
 
 The repo's `.gitignore`, in its top folder, does not narrow what `files`
 names: a folder in `files` ships every file in it, the owner's own files
 that git ignores among them, such as a tool's `config.json`. So `files`
-names files one by one. `test/npm-package.test.js` fails when the
-package would ship a file git does not keep, or any file but the modules
-it exports, the files of the repo's own they import, and the
-`config-example.json` files they read. `npm pack --dry-run` lists every
+names files one by one, and a folder only where git keeps every file in
+it, as it does `docs/`. `test/npm-package.test.js` fails when the
+package would ship a file git does not keep, or any file but its
+commands' start files, the modules it exports, the files of the repo's
+own they import, the `config-example.json` files they read,
+`bin/unlock-api-keys.sh` and the docs. `npm pack --dry-run` lists every
 file the package would ship, and its size, and publishes nothing.
 
 ### Its Dependencies
@@ -125,18 +155,19 @@ Each dependency comes from npm's registry, by a range of its versions
 `dependencies` for whoever installs it, and its `devDependencies` only in
 its own working copy, so the code the package ships imports only what
 `dependencies` names, which `test/npm-package.test.js` checks:
-crypto-price-fetchers, the one package it names. An install of the
-package installs crypto-price-fetchers' own dependencies with it, and the
+commander and crypto-price-fetchers, the two packages it names. An
+install of the package installs crypto-price-fetchers' own dependencies
+with it, and the
 gate's `npm audit --omit=dev` audits them with the rest of
 `dependencies` ([Security Audits](engineering.md#security-audits)).
-npm applies `overrides` only in the project whose `package.json` names
-them. The repo's, `{"ethers": {"ws": "^8.23.0"}}`, installs ws 8.23.0 or
-later in place of the 8.21.0 that ethers 6.17.0, the newest, names, which
-`npm audit` reports at high severity (GHSA-37g9-w4hg-h9qr), so the gate's
-audit passes. A project that installs the package gets ethers' ws unless
-its own `package.json` overrides it, as
-[Install](run-programmatically.md#install) has it do, and
-`test/run-programmatically.test.js` holds that override to the repo's.
+npm applies `overrides`, the versions a project's `package.json` has npm
+install in place of those a package names, only in that project, never
+in a package it installs, nor in an install with `--global`. So the
+package names none. A fix to a package it installs reaches a new install
+when the package that names it allows the fixed version by its range,
+and otherwise only by a newer version of the package that names it.
+`test/run-programmatically.test.js` holds the repo to naming none, as
+[Install](run-programmatically.md#install) names none.
 
 No package the package installs has an install script, so a project that
 installs it allows none in `allowScripts`;
@@ -334,8 +365,8 @@ In the first, it:
 2. copies in the working copy's files, every file git keeps and every new
    one it does not ignore, runs the three installs, and runs the gate;
 3. packs the package and installs the archive in a new project, by the
-   steps of [Install](run-programmatically.md#install), the override of
-   ws among them, where every package must come from npm's registry, none
+   steps of [Install](run-programmatically.md#install), where every
+   package must come from npm's registry, none
    may have an install script waiting on its review, `npm audit` may
    report none at high severity, and each module the package exports, as
    its own `package.json` names them, must import by the package's name
@@ -348,11 +379,25 @@ In the first, it:
    whose next version may export more or ship other settings; the gate's
    `test/npm-package.test.js` makes the same check of the repo itself,
    linked as the package in a project's `node_modules`;
-4. deletes the container, also when a test fails.
+4. installs the archive with `npm install --global`, as the container's
+   user, whose npm keeps what it installs with `--global` in
+   `~/.npm-global`, with its folder of commands on the path, and checks
+   each command the installed package's `bin` names, run by its name in
+   the user's home: each answers `--help`; the address lookup, once the
+   user's own `config.json` in
+   `~/.config/pulsechain-validator-analytics/fetch-execution-address/`
+   names a beacon api, shows that api as its default; and the key
+   manager's help names its own command and the `config.json` in
+   `~/.config/pulsechain-validator-analytics/`, and no `npm run`; and
+   `bin/unlock-api-keys.sh`, sourced by bash from the installed
+   package's folder, answers `--help`;
+5. deletes the container, also when a test fails.
 
 In a second fresh container, a new project takes the same steps, its
 `npm install pulsechain-validator-analytics` installing the version npm's
-registry gives as `latest`, and the test checks it as in step 3.
+registry gives as `latest`, and the test checks it as in step 3; then
+`npm install --global pulsechain-validator-analytics` installs that
+version's commands, which the test checks as in step 4.
 While npm's registry has no version of the package, that half prints a
 line that says so, and is skipped.
 

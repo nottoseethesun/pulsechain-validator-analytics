@@ -4,9 +4,11 @@
  * on this computer (`helpers/stand-in-pulsechain.js`).
  * @module test/command-lines.test
  *
- * The payments calculator reads config.json from the folder it runs in, so
- * each of its runs is in a temp folder of the test's own, removed
- * afterwards, with a config.json that names the stand-in.
+ * Each tool reads the user's config.json in the folder of the user's own
+ * files, which `XDG_CONFIG_HOME` names, so a run that takes settings of
+ * the test's own is handed a temp folder of the test's own there, removed
+ * afterwards, which holds a config.json that names the stand-in
+ * (`ownSettingsIn`).
  */
 
 import { after, before, describe, it } from "node:test";
@@ -29,7 +31,12 @@ import {
   WITHDRAWAL_ADDRESS_EIP55,
 } from "./helpers/payments-chain.js";
 import { startStandInPulseChain } from "./helpers/stand-in-pulsechain.js";
-import { noOwnSettings, run } from "./helpers/command-line-run.js";
+import {
+  noOwnSettings,
+  ownSettingsIn,
+  run,
+  userSettingsFile,
+} from "./helpers/command-line-run.js";
 import { STAND_IN_SETTINGS_PRELOAD } from "crypto-price-fetchers/lib/stand-in-settings";
 
 /** The two command lines: their start files in bin/end-user/. */
@@ -53,12 +60,12 @@ const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
 /**
  * Runs a tool's start file with `--help` as a checkout runs it after
  * `npm ci` in the tool's folder alone: from a copy of the start file in the
- * `bin/end-user/` of a temp folder, beside links to the tool's folder and to
- * `lib/`, the code both tools share, with no packages of the top folder's
- * to resolve from. `--preserve-symlinks` keeps the links' paths, so the
+ * `bin/end-user/` of a temp folder, beside links to the tool's folder, to
+ * `lib/`, the code both tools share, and to `tools/`, whose migration's
+ * code they import, with no packages of the top folder's to resolve from. `--preserve-symlinks` keeps the links' paths, so the
  * tool's modules look for packages in the tool's folder, through the link,
- * and in no folder of the repo. The tool reads the owner's settings files
- * empty (`NO_OWN_SETTINGS`), though it reads them through a link.
+ * and in no folder of the repo. The tool reads none of the owner's
+ * settings files (`NO_OWN_SETTINGS`).
  *
  * @param {string} startFile - The start file's name in `bin/end-user/`
  * @param {string} toolFolder - The tool's folder, from the repo's top
@@ -66,7 +73,11 @@ const NO_OWN_SETTINGS = Object.freeze(noOwnSettings());
  */
 function helpWithToolPackagesOnly(startFile, toolFolder) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "pva-start-file-"));
-  const links = [path.join(top, toolFolder), path.join(top, "lib")];
+  const links = [
+    path.join(top, toolFolder),
+    path.join(top, "lib"),
+    path.join(top, "tools"),
+  ];
   try {
     fs.writeFileSync(path.join(top, "package.json"), '{"type":"module"}\n');
     fs.mkdirSync(path.join(top, "bin", "end-user"), { recursive: true });
@@ -76,6 +87,7 @@ function helpWithToolPackagesOnly(startFile, toolFolder) {
     );
     fs.symlinkSync(path.join(REPO_TOP, toolFolder), links[0], "dir");
     fs.symlinkSync(path.join(REPO_TOP, "lib"), links[1], "dir");
+    fs.symlinkSync(path.join(REPO_TOP, "tools"), links[2], "dir");
     return spawnSync(
       process.execPath,
       [
@@ -127,34 +139,62 @@ function showsDefault(help, value) {
 
 /**
  * Runs a copy of the address lookup with settings files of the test's
- * own. The lookup reads the files beside its own files, files of the
- * repo, so the copy is its code, package.json and committed
- * config-example.json, in a temp folder, beside a link to `lib/`, with a
- * link to its `node_modules`, and the files given written into it.
+ * own. The lookup reads its shipped defaults beside its own files, files
+ * of the repo, so the copy is its code, package.json and committed
+ * config-example.json, in a temp folder, beside links to `lib/` and
+ * `tools/`, with a link to its `node_modules`, and a
+ * `config-example.json` given written into it. A `config.json` given is
+ * written into a folder of the user's own files of the run's own, in the
+ * temp folder, which `XDG_CONFIG_HOME` names, so no file of the owner's
+ * is read.
  *
- * @param {Object<string, string>} files - The text of each settings file to write into the copy, by name
+ * @param {{"config.json": (string|undefined), "config-example.json": (string|undefined)}} files - The text of each settings file to write, by name
  * @param {string[]} args - The arguments
- * @returns {import('node:child_process').SpawnSyncReturns<string>} The run
+ * @returns {import('node:child_process').SpawnSyncReturns<string> & {ownFile: string}} The run, and the path of the config.json it reads, which its messages name
  */
 function runLookupCopy(files, args) {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), "pva-lookup-"));
   const copy = path.join(top, "fetch-execution-address");
-  const links = [path.join(copy, "node_modules"), path.join(top, "lib")];
+  const configHome = path.join(top, "config-home");
+  const links = [
+    path.join(copy, "node_modules"),
+    path.join(top, "lib"),
+    path.join(top, "tools"),
+  ];
   try {
     fs.mkdirSync(copy);
     for (const file of fs.readdirSync(LOOKUP_FOLDER)) {
       if (/\.js$|^package\.json$|^config-example\.json$/.test(file))
         fs.copyFileSync(path.join(LOOKUP_FOLDER, file), path.join(copy, file));
     }
-    for (const [name, text] of Object.entries(files))
-      fs.writeFileSync(path.join(copy, name), text);
+    if (files["config-example.json"] !== undefined)
+      fs.writeFileSync(
+        path.join(copy, "config-example.json"),
+        files["config-example.json"],
+      );
+    const env = ownSettingsIn(
+      configHome,
+      files["config.json"] === undefined
+        ? {}
+        : { "fetch-execution-address": files["config.json"] },
+    );
     fs.symlinkSync(path.join(LOOKUP_FOLDER, "node_modules"), links[0], "dir");
     fs.symlinkSync(path.join(REPO_TOP, "lib"), links[1], "dir");
-    return spawnSync(
+    fs.symlinkSync(path.join(REPO_TOP, "tools"), links[2], "dir");
+    const ended = spawnSync(
       process.execPath,
       [path.join(copy, "fetch-execution-address.js"), ...args],
-      { cwd: top, encoding: "utf8", timeout: 30000 },
+      {
+        cwd: top,
+        env: { ...process.env, ...env },
+        encoding: "utf8",
+        timeout: 30000,
+      },
     );
+    return {
+      ...ended,
+      ownFile: userSettingsFile(configHome, "fetch-execution-address"),
+    };
   } finally {
     for (const link of links) if (fs.existsSync(link)) fs.unlinkSync(link);
     fs.rmSync(top, { recursive: true, force: true });
@@ -247,7 +287,7 @@ describe("the address lookup, with a settings file it refuses", () => {
     assert.equal(stopped.status, 1);
     assert.equal(
       stopped.stderr,
-      'Error: fetch-execution-address/config.json → beacon_url must be an http or https url; it is "localhost:5052"\n',
+      `Error: ${stopped.ownFile} → beacon_url must be an http or https url; it is "localhost:5052"\n`,
     );
   });
 
@@ -302,16 +342,16 @@ describe("the address lookup, with a settings file it refuses", () => {
 describe("bin/end-user/get-validator-payments.js", () => {
   let standIn;
   let folder;
+  let settings;
 
   before(async () => {
     standIn = await startStandInPulseChain(paymentsChain());
     folder = fs.mkdtempSync(
       path.join(os.tmpdir(), "pulsechain-validator-analytics-test-cli-"),
     );
-    fs.writeFileSync(
-      path.join(folder, "config.json"),
-      JSON.stringify(paymentsConfig(standIn)),
-    );
+    settings = ownSettingsIn(folder, {
+      "get-validator-payments": JSON.stringify(paymentsConfig(standIn)),
+    });
   });
 
   after(async () => {
@@ -339,11 +379,12 @@ describe("bin/end-user/get-validator-payments.js", () => {
     );
   });
 
-  it("prints the totals as JSON, last, with whether the period is over and the blocks counted, reading config.json from the folder it runs in", async () => {
+  it("prints the totals as JSON, last, with whether the period is over and the blocks counted, reading the user's config.json in the folder of the user's own files, whichever folder it runs in", async () => {
     const ended = await run(
       PAYMENTS,
       [`--ids=${OURS.index}`, `--start=${START}`, `--end=${END}`, "--tz=UTC"],
-      folder,
+      os.tmpdir(),
+      settings,
     );
     assert.equal(ended.code, 0, ended.stderr);
     assert.ok(
@@ -366,7 +407,8 @@ describe("bin/end-user/get-validator-payments.js", () => {
     const ended = await run(
       PAYMENTS,
       ["--ids=12345", `--start=${START}`, `--end=${END}`, "--tz=UTC"],
-      folder,
+      undefined,
+      settings,
     );
     assert.equal(ended.code, 1);
     assert.match(
@@ -409,20 +451,23 @@ describe("bin/end-user/get-validator-payments.js, with a config.json it refuses"
   });
 
   /**
-   * Runs the calculator with config.json's settings, some changed.
+   * Runs the calculator with the settings of the user's config.json, some
+   * changed.
    *
    * @param {Object} changed - The settings changed
    * @returns {Promise<{code: number, stdout: string, stderr: string}>} How it ended
    */
   async function runWith(changed) {
-    fs.writeFileSync(
-      path.join(folder, "config.json"),
-      JSON.stringify({ ...paymentsConfig(standIn), ...changed }),
-    );
     return run(
       PAYMENTS,
       [`--ids=${OURS.index}`, `--start=${START}`, `--end=${END}`, "--tz=UTC"],
-      folder,
+      undefined,
+      ownSettingsIn(folder, {
+        "get-validator-payments": JSON.stringify({
+          ...paymentsConfig(standIn),
+          ...changed,
+        }),
+      }),
     );
   }
 
@@ -453,19 +498,20 @@ describe("bin/end-user/get-validator-payments.js, with a config.json it refuses"
     );
   });
 
-  it("names every problem at once, before it asks the chain anything", async () => {
+  it("names every problem at once, each with the file's full path, before it asks the chain anything", async () => {
     const ended = await runWith({
       beacon_url: "beacon",
       slot_interval_seconds: 0,
       retry_delay: 5,
     });
+    const file = userSettingsFile(folder, "get-validator-payments");
     assert.equal(ended.code, 1);
     assert.ok(
       ended.stderr.includes(
         [
-          "config.json → retry_delay is not a setting this tool reads",
-          'config.json → beacon_url must be an http or https url; it is "beacon"',
-          "config.json → slot_interval_seconds must be a whole number above 0; it is 0\n",
+          `${file} → retry_delay is not a setting this tool reads`,
+          `${file} → beacon_url must be an http or https url; it is "beacon"`,
+          `${file} → slot_interval_seconds must be a whole number above 0; it is 0\n`,
         ].join("\n"),
       ),
       ended.stderr,

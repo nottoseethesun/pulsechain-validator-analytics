@@ -34,8 +34,8 @@ CI.
   ([npm 12](engineering.md#npm-12)). **npm audit**: npm's check of the
   installed packages against the known vulnerabilities the **npm
   registry**, the service npm installs packages from, lists, each an
-  **advisory**, named by its id in GitHub's database of them, such as
-  GHSA-37g9-w4hg-h9qr.
+  **advisory**, named by its id in GitHub's database of them, which
+  starts with GHSA.
 - **Publishing to npm**: putting a version of a package on the npm
   registry, for others to install. **Staged publishing** puts the
   version there unseen until a maintainer of the package approves it
@@ -65,7 +65,14 @@ CI.
   **bash** is the one most Linux computers come with; **zsh** is macOS's
   default, which other computers may lack. An **environment variable** is
   a named value that a shell, or any program, passes to the programs it
-  starts, which they can read.
+  starts, which they can read. **`PATH`**, the path, is the one that lists
+  the folders a shell looks in for a command typed by its name;
+  `npm install --global` links a package's commands into npm's own folder
+  of commands, which an install of Node puts on the path.
+  **`XDG_CONFIG_HOME`** is the one that names the folder of a user's
+  settings files, as the XDG Base Directory Specification, a standard of
+  freedesktop.org, sets out; when it is unset, or names no folder by its
+  full path, that folder is `~/.config`, in the home folder.
 - **actionlint**: rhysd's program that checks GitHub Actions' workflow
   files. **zizmor**: zizmorcore's program that checks the workflows for
   security problems, each with a severity: informational, low, medium or
@@ -95,10 +102,6 @@ of the others an outside party's.
   JavaScript is declared with it, so the options its help lists come from
   the declaration the program parses.
 - **Ajv**: checks JSON against a JSON Schema ([Terms](#terms)).
-- **ethers**: a library for Ethereum and the chains built from its code,
-  such as PulseChain; crypto-price-fetchers writes an address's EIP-55
-  form with it. It installs **ws**, the package that opens WebSocket
-  connections ([Terms](#terms)) in Node.
 - **ESLint**: checks JavaScript against rules. **Prettier**: formats
   code. **markdownlint**: checks the form of Markdown files. **knip**:
   finds files nothing uses. **secretlint**: looks for keys and credentials
@@ -191,8 +194,6 @@ of the others an outside party's.
   numbers, such as 1.0.0, of which the first rises for a change that
   breaks what uses the package, the second for something new, and the
   third for a fix.
-- **WebSocket**: a connection over the web that a program holds open,
-  through which it and a service send each other messages at any time.
 - **LP Ranger**: the owner's bot that manages his liquidity positions on
   **9mm**, a decentralized exchange on PulseChain; its rules are the
   coding standards of his projects.

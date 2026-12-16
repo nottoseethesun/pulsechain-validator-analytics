@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import semver from "semver";
 
 /** The repo's top folder. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
@@ -36,24 +37,23 @@ function readJson(folder, name) {
 }
 
 /**
- * The minor version of a 2.x version or a caret range of 2.x versions.
- *
- * @param {string} version - Such as "^2.2.0" or "2.2.0"
- * @returns {(number|null)} Its minor version, or null for any other version or range
+ * The first version of crypto-price-fetchers the repo takes: 2.3.0 is the
+ * first that keeps a project's own files in a folder of the project's, in
+ * the home folder, and 2.3.1 the first that installs no ws.
  */
-function minorOfTwo(version) {
-  const match = /^\^?2\.(\d+)\.\d+$/.exec(version);
-  return match === null ? null : Number(match[1]);
-}
+const FIRST_VERSION = "2.3.1";
 
 describe("crypto-price-fetchers", () => {
-  it("is installed from npm by the same range of its versions at the top and by each tool's package: from 2.2.0, the first whose runners of actionlint and zizmor try each download three times, each on a connection of its own", () => {
+  it("is installed from npm by the same caret range of its versions at the top and by each tool's package, from 2.3.1, the first version that keeps a project's own files in the home folder and installs no ws, each lockfile installing a version the range takes", () => {
     const range = readJson(".", "package.json").dependencies[
       "crypto-price-fetchers"
     ];
     assert.ok(range.startsWith("^"), `${range} is a caret range`);
-    const minor = minorOfTwo(range);
-    assert.ok(minor !== null && minor >= 2, `${range} is a range from 2.2.0`);
+    const lowest = semver.minVersion(range);
+    assert.ok(
+      semver.major(lowest) === 2 && semver.gte(lowest, FIRST_VERSION),
+      `${range} is a range of version 2 from ${FIRST_VERSION}`,
+    );
     for (const folder of PACKAGE_FOLDERS) {
       assert.equal(
         readJson(folder, "package.json").dependencies["crypto-price-fetchers"],
@@ -63,9 +63,8 @@ describe("crypto-price-fetchers", () => {
       const installed = readJson(folder, "package-lock.json").packages[
         "node_modules/crypto-price-fetchers"
       ].version;
-      const installedMinor = minorOfTwo(installed);
       assert.ok(
-        installedMinor !== null && installedMinor >= 2,
+        semver.satisfies(installed, range),
         `${folder} installs ${installed}`,
       );
     }

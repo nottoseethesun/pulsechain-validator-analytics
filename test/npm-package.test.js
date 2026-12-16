@@ -1,14 +1,18 @@
 /**
  * Tests of the package the repo publishes on npm,
- * `pulsechain-validator-analytics`: its fields; the modules it gives a
- * program, the address lookup's, the payments calculator's and the
- * reading of a date and time in a time zone, and no command, since the
- * tools run from a clone of the repo; and the files it ships, which are
- * those modules, every file of the repo's own they import, and the
- * shipped settings they read, each a file git keeps, so no file of the
- * owner's ever ships; and the check the system test makes of an installed
- * package (`helpers/installed-package.js`), made here of the repo itself,
- * linked as the package in a temp project's `node_modules`.
+ * `pulsechain-validator-analytics`: its fields; the commands it gives,
+ * the two tools, `fetch-execution-address` and `get-validator-payments`,
+ * and the key manager, `pulsechain-validator-analytics-api-keys`, each the
+ * start file of `bin/end-user/` that a clone runs; the modules it gives a
+ * program, the address lookup's, the payments calculator's and the reading
+ * of a date and time in a time zone; and the files it ships, which are
+ * those start files and modules, every file of the repo's own they import,
+ * the shipped settings they read, the script that unlocks the keys, and
+ * the docs, each a file git keeps, so no file of the owner's ever ships;
+ * and the check the system test makes of an installed package
+ * (`helpers/installed-package.js`), made here of the repo itself, linked
+ * as the package in a temp project's `node_modules`, with a folder of the
+ * user's own files of the test's own, so no file of the owner's is read.
  * @module test/npm-package.test
  *
  * What ships is what `npm pack --dry-run` lists, read from the JSON it
@@ -41,11 +45,34 @@ const MODULES = Object.freeze([
   "get-validator-payments/local-time",
 ]);
 
-/** The shipped settings the modules read, beside their code. */
+/**
+ * The shipped settings the modules and the key manager read, beside their
+ * code: each tool's, and the services the key store keeps keys for.
+ */
 const SHIPPED_SETTINGS = Object.freeze([
+  "config-example.json",
   "fetch-execution-address/config-example.json",
   "get-validator-payments/config-example.json",
 ]);
+
+/**
+ * The commands the package gives, each the start file of `bin/end-user/`
+ * that a clone runs with node: the two tools and the key manager.
+ */
+const COMMANDS = Object.freeze({
+  "fetch-execution-address": "bin/end-user/fetch-execution-address.js",
+  "get-validator-payments": "bin/end-user/get-validator-payments.js",
+  "pulsechain-validator-analytics-api-keys": "bin/end-user/manage-api-keys.js",
+});
+
+/**
+ * The script a terminal sources to keep the key store's password, which
+ * runs the key manager beside it.
+ */
+const UNLOCK_SCRIPT = "bin/unlock-api-keys.sh";
+
+/** The first line of a command's start file, which has the system run it with Node. */
+const NODE_SHEBANG = "#!/usr/bin/env node";
 
 /** The files npm ships with every package, whatever `files` names. */
 const ALWAYS_SHIPPED = Object.freeze(["LICENSE", "README.md", "package.json"]);
@@ -92,6 +119,21 @@ function keptFiles() {
   })
     .split("\0")
     .filter((file) => file !== "");
+}
+
+/**
+ * The docs the package ships, as git keeps them: each file of `docs/`,
+ * and each tool's README; npm ships the top README with every package.
+ *
+ * @returns {string[]} Their paths, from the repo's top folder
+ */
+function shippedDocs() {
+  return keptFiles().filter(
+    (file) =>
+      file.startsWith("docs/") ||
+      file === "fetch-execution-address/README.md" ||
+      file === "get-validator-payments/README.md",
+  );
 }
 
 /**
@@ -170,9 +212,15 @@ describe("the package on npm", () => {
     assert.match(named.version, /^\d+\.\d+\.\d+$/);
   });
 
-  it("gives no command, since the tools run from a clone of the repo, which keeps their settings", () => {
+  it("gives the two tools and the key manager as commands, fetch-execution-address, get-validator-payments and pulsechain-validator-analytics-api-keys, each the start file in bin/end-user/ that a clone runs, whose first line has the system run it with Node; and no main, since a program imports each module by its own name", () => {
     const named = manifest();
-    assert.equal(Object.hasOwn(named, "bin"), false);
+    assert.deepEqual(named.bin, COMMANDS);
+    for (const start of Object.values(COMMANDS))
+      assert.equal(
+        fs.readFileSync(path.join(repoTop(), start), "utf8").split("\n")[0],
+        NODE_SHEBANG,
+        start,
+      );
     assert.equal(Object.hasOwn(named, "main"), false);
   });
 
@@ -200,13 +248,37 @@ describe("the package on npm", () => {
     }
   });
 
-  it("ships the modules it gives, every file of the repo's own they import, the shipped settings they read, and nothing else: no tool, test, doc, workflow or file of the owner's", () => {
+  it("ships its commands' start files, the modules it gives, every file of the repo's own they import, the shipped settings they read, the script that unlocks the keys, and the docs, and nothing else: no test, workflow, tool of the repo's own work, such as its pages site's builder, or file of the owner's", () => {
+    const starts = Object.values(COMMANDS);
+    const modules = MODULES.map((name) => `${name}.js`);
+    const imported = new Set();
+    const pending = [...starts, ...modules];
+    while (pending.length > 0) {
+      const next = pending.pop();
+      if (imported.has(next)) continue;
+      imported.add(next);
+      pending.push(...importedFiles(next));
+    }
     const shipped = new Set([
       ...ALWAYS_SHIPPED,
-      ...MODULES.map((name) => `${name}.js`),
+      ...imported,
       ...SHIPPED_SETTINGS,
+      UNLOCK_SCRIPT,
+      ...shippedDocs(),
     ]);
     assert.deepEqual(packedFiles().sort(), [...shipped].sort());
+    assert.deepEqual(
+      [...imported]
+        .filter((name) => !starts.includes(name) && !modules.includes(name))
+        .sort(),
+      [
+        "fetch-execution-address/fetch-execution-address.js",
+        "get-validator-payments/index.js",
+        "lib/own-folder.js",
+        "lib/validator-ids.js",
+        "tools/migration/files-left-in-clone.js",
+      ],
+    );
   });
 
   it("ships only files git keeps, so no file of the owner's, which git ignores, such as a config.json, can ship", () => {
@@ -236,7 +308,7 @@ describe("the package on npm", () => {
     }
   });
 
-  it("passes, linked as the package in another project's node_modules, the check the system test makes of an installed package: each module it exports imports by the package's name and works, with the beacon api of the settings it ships", () => {
+  it("passes, linked as the package in another project's node_modules, the check the system test makes of an installed package: each module it exports imports by the package's name and works, with the beacon api of the settings it ships, when the folder of the user's own files holds no config.json", () => {
     const project = fs.mkdtempSync(path.join(os.tmpdir(), "pva-package-"));
     try {
       fs.mkdirSync(path.join(project, "node_modules"));
@@ -255,7 +327,11 @@ describe("the package on npm", () => {
       const printed = execFileSync(
         process.execPath,
         ["--input-type=module", "--eval", importingProgram(PACKAGE, subpaths)],
-        { cwd: project, encoding: "utf8" },
+        {
+          cwd: project,
+          env: { ...process.env, XDG_CONFIG_HOME: path.join(project, "home") },
+          encoding: "utf8",
+        },
       );
       assert.equal(printed, importedOutput(MODULES.length, beaconUrl));
     } finally {

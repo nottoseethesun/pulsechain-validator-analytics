@@ -24,8 +24,10 @@
  *
  * Configuration:
  * - readConfig() loads major configuration values (e.g., API endpoints, concurrency): the shipped
- *   defaults, `config-example.json` beside this file, which holds every setting, with a `config.json`
- *   file in the working directory laid over them, each setting there taking the place of the same one;
+ *   defaults, `config-example.json` beside this file, which holds every setting, with the user's
+ *   `config.json` laid over them, in the tool's folder in the folder of the user's own files, in the
+ *   home folder (`ownSettingsFile`, `../lib/own-folder.js`), which an update of the installed
+ *   package keeps, each setting there taking the place of the same one;
  *   getValidatorPayments reads them when no config is passed. Before the calculator takes a setting,
  *   readConfig checks each file against SETTINGS_SCHEMA, its JSON Schema, a description in JSON of the
  *   keys the file may hold and the kind of value each takes, with crypto-price-fetchers' shared reader
@@ -122,6 +124,7 @@
 
 import { fileURLToPath } from "node:url";
 import { readLaidSettings } from "crypto-price-fetchers/lib/settings-file";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
 import { eip55 } from "crypto-price-fetchers/lib/repo-checks";
 import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 import { decimalFromRaw } from "crypto-price-fetchers/summ-csv";
@@ -129,6 +132,7 @@ import {
   fetchWithinTimeLimit,
   LONGEST_TIME_LIMIT_MS,
 } from "crypto-price-fetchers/lib/time-limited-fetch";
+import { ownSettingsFile } from "../lib/own-folder.js";
 import { timeZoneNamed } from "./local-time.js";
 
 /** The shipped defaults, beside this file, which git keeps: every setting, with its default. */
@@ -206,12 +210,15 @@ export const SETTINGS_SCHEMA = Object.freeze({
  * has checked each file against its schema, every setting required of
  * the shipped defaults.
  *
- * @param {string|URL} [file='config.json'] - The file laid over the shipped defaults, by default in the working directory, which each problem names as it is given; a missing one gives none
+ * @param {string|URL} [file] - The file laid over the shipped defaults: the user's `config.json`, in the tool's folder in the folder of the user's own files (`ownSettingsFile`), unless a caller names another, which each problem names as it is given; a missing one gives none
  * @param {string|URL} [shippedFile] - The shipped defaults: `config-example.json` beside this file, unless a test names another
  * @returns {Object} The settings, every one of them
  * @throws {Error} When a file cannot be read, is not JSON, or has a problem its schema finds, a setting the shipped defaults leave out among them, or the shipped defaults are missing, every problem listed
  */
-export function readConfig(file = "config.json", shippedFile = SHIPPED_FILE) {
+export function readConfig(
+  file = ownSettingsFile("get-validator-payments", settingsFolder),
+  shippedFile = SHIPPED_FILE,
+) {
   return readLaidSettings({
     shippedFile,
     ownFile: file,

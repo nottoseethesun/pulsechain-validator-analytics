@@ -7,7 +7,9 @@ runs JavaScript outside a browser, from a `package.json`: those its top
 `package.json` defines, which run from the repo's top folder, and those of
 the two tools' packages, which run in each tool's folder. The rest run with
 `node`, or `source`, at a terminal
-([Commands Run Without npm](#commands-run-without-npm)). Four of the top
+([Commands Run Without npm](#commands-run-without-npm)), and three of
+those are also commands of their own where the package is installed with
+`npm install --global` ([The Package's Commands](#the-packages-commands)). Four of the top
 folder's commands run tools of crypto-price-fetchers, the owner's repo of
 code his projects share, which this repo installs from npm's registry:
 `api-keys`, its key manager, which saves and lists the api keys; `lint`,
@@ -35,6 +37,7 @@ gates work. This file covers how to drive them.
 - [Commands That Are Usually Not Run Alone](#commands-that-are-usually-not-run-alone)
 - [The Tools' Own Packages](#the-tools-own-packages)
 - [Commands Run Without npm](#commands-run-without-npm)
+- [The Package's Commands](#the-packages-commands)
 - [See Also](#see-also)
 
 ---
@@ -69,7 +72,7 @@ should a service that takes one be added.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `api-keys` | `set <service>`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the project's `apiKeys` names, in the top `config-example.json` or your `config.json` beside it, saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
+| `api-keys` | `set <service>`, `rank`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the project's `apiKeys` names, in the top `config-example.json`, or in your `config.json` in the folder of the user's own files in its place ([The User's Files](architecture.md#the-users-files)), saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
 
 ---
 
@@ -119,7 +122,7 @@ push.
 | `format:check` | — | Prettier in check mode; fails rather than rewriting. | `npm run format:check` |
 | `test` | — | The tests, on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="executionAddressOf" "test/*.test.js"`, since Node reads that flag only before the file pattern. | `npm test` |
 | `test:coverage` | — | The same tests with coverage, failing below 80% of lines covered. | `npm run test:coverage` |
-| `test:lxd` | — | The system test of the package on npm, `test/system/lxd-package.test.js`, which no other command runs: in fresh Ubuntu system containers of LXD, never its virtual machines, the gate in a copy of the repo, the package npm packs installed in a new project by the steps of `docs/run-programmatically.md`, and the version npm's registry gives as `latest` installed the same way, each module it exports imported and run. It asks services outside the computer and takes many minutes; where LXD cannot run a container, it says why and is skipped ([The System Test of the Package](publish-to-npm.md#the-system-test-of-the-package)). | `npm run test:lxd` |
+| `test:lxd` | — | The system test of the package on npm, `test/system/lxd-package.test.js`, which no other command runs: in fresh Ubuntu system containers of LXD, never its virtual machines, the gate in a copy of the repo; the package npm packs installed in a new project by the steps of `docs/run-programmatically.md`, each module it exports imported and run, and installed with `npm install --global`, each command it gives answering `--help`; and the version npm's registry gives as `latest`, installed and checked both ways. It asks services outside the computer and takes many minutes; where LXD cannot run a container, it says why and is skipped ([The System Test of the Package](publish-to-npm.md#the-system-test-of-the-package)). | `npm run test:lxd` |
 
 `test` and `test:coverage`, and so `check`, run the tests in `test/`
 alone, never those in `test/system/`, and pass `--test-timeout=60000`
@@ -147,16 +150,16 @@ using it.
 | Folder | Command | Description | Example |
 | ------ | ------- | ----------- | ------- |
 | `fetch-execution-address/` | `start` | Look up validators' execution addresses, through `bin/end-user/fetch-execution-address.js`. `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345` |
-| `get-validator-payments/` | `start` | Work out validators' payments over a period of time, from `--start` to `--end`, both counted, each a date and a time, `YYYY-MM-DD HH:MM:SS` in quotes, in the time zone `--tz` names, or else `timezone` in `config.json`, or the computer's, through `bin/end-user/get-validator-payments.js`, reading the shipped defaults, `config-example.json`, with `config.json` in that folder laid over them. `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"` |
+| `get-validator-payments/` | `start` | Work out validators' payments over a period of time, from `--start` to `--end`, both counted, each a date and a time, `YYYY-MM-DD HH:MM:SS` in quotes, in the time zone `--tz` names, or else `timezone` in the user's `config.json`, or the computer's, through `bin/end-user/get-validator-payments.js`, reading the shipped defaults, `config-example.json`, with the user's `config.json` laid over them ([The User's Files](architecture.md#the-users-files)). `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"` |
 
 ---
 
 ## Commands Run Without npm
 
 These command lines run with `node`, or, for the password script,
-`source`, at a terminal: the start file of each tool, in
-`bin/end-user/`, and the password script, in `bin/`. The key manager,
-also in `bin/end-user/`, runs as the npm target `api-keys`, above. Each
+`source`, at a terminal: the start file of each tool and of the key
+manager, in `bin/end-user/`, and, in `bin/`, the program that moves a
+clone's files of the user's, and the password script. Each
 Node command line answers `--help` with its options, examples of its
 common uses and its exit codes; [the README's Run](../README.md#run)
 shows each at work.
@@ -164,8 +167,30 @@ shows each at work.
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
 | `node bin/end-user/fetch-execution-address.js` | the flags of its `start` above | The address lookup, from any folder, as `npm start` runs it in `fetch-execution-address/`. | `node bin/end-user/fetch-execution-address.js --ids 12345` |
-| `node ../bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, in `get-validator-payments/`, as `npm start` runs it, reading its shipped defaults, with `config.json` in the folder it runs in laid over them. | `node ../bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC` |
+| `node bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, from any folder, as `npm start` runs it in `get-validator-payments/`, reading its shipped defaults, with the user's `config.json` laid over them. | `node bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC` |
+| `node bin/end-user/manage-api-keys.js` | the flags of `api-keys` above | The key manager, from any folder, as `npm run api-keys` runs it. | `node bin/end-user/manage-api-keys.js check-password` |
+| `node bin/migrate-to-config-under-home-dir.js` | `--help` | Moves each `config.json` and `api-keys.json` of the user's that a clone holds in its own folders, where no program reads them, to the same place in the folder of the user's own files, or none, when one is there already ([Configure](../README.md#configure)). Runs in the clone's top folder. | `node bin/migrate-to-config-under-home-dir.js` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
+
+---
+
+## The Package's Commands
+
+`npm install --global pulsechain-validator-analytics` installs the
+package and puts three commands on the path, each a start file in
+`bin/end-user/` that a clone runs with `node`
+([Commands Run Without npm](#commands-run-without-npm)), with the same
+flags. Each runs in any folder, reads the user's settings from the
+folder of the user's own files
+([The User's Files](architecture.md#the-users-files)), and answers
+`--help` with its options, examples of its common uses and its exit
+codes.
+
+| Command | Flags | Description | Example |
+| ------- | ----- | ----------- | ------- |
+| `fetch-execution-address` | `--ids`, `--beacon-url`, `--help` | The address lookup. | `fetch-execution-address --ids 12345` |
+| `get-validator-payments` | `--ids`, `--start`, `--end`, `--tz`, `--help` | The payments calculator. | `get-validator-payments --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC` |
+| `pulsechain-validator-analytics-api-keys` | `set <service>`, `rank`, `check-password`, `--help` | The key manager, whose help and messages name this command. | `pulsechain-validator-analytics-api-keys check-password` |
 
 ---
 

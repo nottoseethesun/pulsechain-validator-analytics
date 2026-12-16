@@ -1,7 +1,7 @@
 {
   "name": "pulsechain-validator-analytics",
   "version": "1.0.0",
-  "description": "Modules for PulseChain validators: the execution address a validator's withdrawal credentials name, and the PLS paid to validators over a period of time in a time zone, each block counted in the period in which it was finalized.",
+  "description": "Two command-line tools for PulseChain validators, with their modules and a key manager: the execution address a validator's withdrawal credentials name, and the PLS paid to validators over a period of time in a time zone, each block counted in the period in which it was finalized.",
   "keywords": [
     "pulsechain",
     "validator",
@@ -10,9 +10,15 @@
     "withdrawals",
     "execution-address",
     "rewards",
-    "tax"
+    "tax",
+    "cli"
   ],
   "type": "module",
+  "bin": {
+    "fetch-execution-address": "bin/end-user/fetch-execution-address.js",
+    "get-validator-payments": "bin/end-user/get-validator-payments.js",
+    "pulsechain-validator-analytics-api-keys": "bin/end-user/manage-api-keys.js"
+  },
   "exports": {
     "./fetch-execution-address/execution-address": "./fetch-execution-address/execution-address.js",
     "./get-validator-payments/fetch-validator-payments": "./get-validator-payments/fetch-validator-payments.js",
@@ -20,11 +26,24 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "bin/end-user/fetch-execution-address.js",
+    "bin/end-user/get-validator-payments.js",
+    "bin/end-user/manage-api-keys.js",
+    "bin/unlock-api-keys.sh",
+    "config-example.json",
+    "docs/",
+    "fetch-execution-address/README.md",
     "fetch-execution-address/config-example.json",
     "fetch-execution-address/execution-address.js",
+    "fetch-execution-address/fetch-execution-address.js",
+    "get-validator-payments/README.md",
     "get-validator-payments/config-example.json",
     "get-validator-payments/fetch-validator-payments.js",
-    "get-validator-payments/local-time.js"
+    "get-validator-payments/index.js",
+    "get-validator-payments/local-time.js",
+    "lib/own-folder.js",
+    "lib/validator-ids.js",
+    "tools/migration/files-left-in-clone.js"
   ],
   "repository": {
     "type": "git",
@@ -56,7 +75,6 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@secretlint/secretlint-rule-preset-recommend": "^11.7.1",
-    "commander": "^12.1.0",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-n": "^17.24.0",
@@ -67,14 +85,11 @@
     "knip": "^5.88.1",
     "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.1",
-    "secretlint": "^11.7.1"
+    "secretlint": "^11.7.1",
+    "semver": "^7.8.6"
   },
   "dependencies": {
-    "crypto-price-fetchers": "^2.2.0"
-  },
-  "overrides": {
-    "ethers": {
-      "ws": "^8.23.0"
-    }
+    "commander": "^15.1.0",
+    "crypto-price-fetchers": "^2.3.1"
   }
 }
