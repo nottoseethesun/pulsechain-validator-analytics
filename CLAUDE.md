@@ -265,7 +265,9 @@ facts; the rules:
 - The system test of the package, `test/system/lxd-package.test.js`,
   asks services outside the computer and takes many minutes, so it runs
   only when the owner asks for it, with `npm run test:lxd`, and never in
-  the gate (the owner's rule of 2026-12-15).
+  the gate (the owner's rule of 2026-12-15). It runs in LXD's lightweight
+  system containers, never its virtual machines, and checks so after each
+  launch (the owner's rule of 2026-12-16).
 
 ## Tests
 

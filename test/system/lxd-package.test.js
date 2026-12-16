@@ -13,7 +13,9 @@
  * @module test/system/lxd-package.test
  *
  * The steps are crypto-price-fetchers' system test's
- * (`crypto-price-fetchers/lib/lxd-system-test`). LXD runs on Linux alone,
+ * (`crypto-price-fetchers/lib/lxd-system-test`), each in a system
+ * container of LXD, never a virtual machine, which the test checks after
+ * each launch. LXD runs on Linux alone,
  * for a user it lets run containers. Where it cannot run one, as on
  * macOS, on Windows and on CI's computers, the test prints a line that
  * says so and why, and is skipped. The test of the registry's version
@@ -125,6 +127,33 @@ function asTheUser(container, command, { cwd = HOME, limitMs }) {
 }
 
 /**
+ * Checks that an instance LXD launched is a system container, which
+ * runs on this computer's Linux kernel, and not a virtual machine, which
+ * boots a kernel of its own and which LXD also runs: the owner's rule for
+ * the system test. LXD's api gives an instance's type as "container" or
+ * "virtual-machine".
+ *
+ * @param {string} name - The instance
+ * @param {number} limitMs - How long asking LXD may take
+ * @returns {Promise<void>}
+ */
+async function assertSystemContainer(name, limitMs) {
+  const instance = JSON.parse(
+    await mustRun(
+      "Reading the instance's type",
+      "lxc",
+      ["query", `/1.0/instances/${name}`],
+      { limitMs },
+    ),
+  );
+  assert.equal(
+    instance.type,
+    "container",
+    `${name} is a ${instance.type}, where the system test runs only in a system container`,
+  );
+}
+
+/**
  * Installs the package in the container's project by the steps of
  * `docs/run-programmatically.md`'s Install: makes the project's
  * package.json, overrides the ws that ethers names with the repo's own
@@ -232,6 +261,7 @@ describe(
         const user = (command, cwd) =>
           asTheUser(container, command, { cwd, limitMs });
         await launch(container, limitMs);
+        await assertSystemContainer(container, limitMs);
         const version = await newestNode(process.versions.node.split(".")[0]);
         const npmMajor = npmMajorOf(repoTop());
         await installNode(container, { version, npmMajor, limitMs });
@@ -295,6 +325,7 @@ describe(
       async () => {
         const limitMs = SET_UP_LIMIT_MS;
         await launch(container, limitMs);
+        await assertSystemContainer(container, limitMs);
         const version = await newestNode(process.versions.node.split(".")[0]);
         const npmMajor = npmMajorOf(repoTop());
         await installNode(container, { version, npmMajor, limitMs });

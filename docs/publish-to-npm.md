@@ -320,9 +320,13 @@ second factor, deletes it, and frees its number.
 
 `test/system/lxd-package.test.js` tests the package as a project that
 takes it would install it, on a computer that has never run the repo. It
-runs in containers of LXD, Canonical's manager of system containers on
-Linux, each a fresh Ubuntu 24.04 that runs as a computer of its own. In
-the first, it:
+runs in system containers of LXD, Canonical's manager of containers and
+virtual machines on Linux: each a fresh Ubuntu 24.04, with files, users
+and a network of its own, that runs on this computer's Linux kernel, and
+never a virtual machine, which boots a kernel of its own. The owner's
+rule: the test runs in the lightweight container alone, and checks,
+after each launch, that LXD gives the instance's type as `container`.
+In the first, it:
 
 1. installs Node, after libatomic1, a library Node 26's build for Linux
    needs and Ubuntu's image lacks, and npm 12, the major version

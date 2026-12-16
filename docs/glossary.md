@@ -72,11 +72,12 @@ CI.
   high. Each is published as one archive for each system, and the lint
   runs its official release, never a package that wraps it
   ([Lint](engineering.md#lint)).
-- **LXD**: the manager of system containers on Linux made by Canonical,
-  the company that publishes Ubuntu, a distribution of Linux. A container
-  runs a whole Linux, launched from an image such as Ubuntu's, apart from
-  the computer that runs it; `lxc` is LXD's command line, and `lxd init`
-  sets LXD up. The system test of the package runs in its containers
+- **LXD**: the manager of system containers and virtual machines on
+  Linux made by Canonical, the company that publishes Ubuntu, a
+  distribution of Linux. A system container runs a whole Linux, launched
+  from an image such as Ubuntu's, apart from the computer that runs it
+  but on its kernel; a virtual machine boots a kernel of its own. `lxc`
+  is LXD's command line, and `lxd init` sets LXD up. The system test of the package runs in its containers
   ([The System Test of the Package](publish-to-npm.md#the-system-test-of-the-package)).
 - **nvm**: the Node version manager, which installs versions of Node
   side by side and keeps the archives it downloads.
