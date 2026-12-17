@@ -89,6 +89,6 @@
   },
   "dependencies": {
     "commander": "^15.1.0",
-    "crypto-price-fetchers": "^2.4.0"
+    "crypto-price-fetchers": "^2.5.0"
   }
 }

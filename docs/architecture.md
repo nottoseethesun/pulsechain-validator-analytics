@@ -284,7 +284,9 @@ keys the programs send, under `apiKeys`, empty today, and the user's
 its place ([The User's Files](#the-users-files)). The command
 `pulsechain-validator-analytics-api-keys`, or `npm run api-keys` in a
 clone, runs the store's key manager, `bin/end-user/manage-api-keys.js`,
-whose help and messages name the command that runs it, and
+whose help and messages name the command that runs it, and whose help
+in a clone names `pulsechain-validator-analytics-api-keys` too, as the
+command an install from npm gives; and
 `bin/unlock-api-keys.sh`, a script in the repo's `bin/` and a copy of
 crypto-price-fetchers', keeps the password for a terminal. A key would be
 kept in `api-keys.json`, in the folder of the user's own files,
@@ -323,9 +325,9 @@ left in a clone, and `decimalFromRaw`, which writes an amount held in a
 smaller unit as exact decimal text.
 
 The three `package.json` files name the same range of its versions,
-`^2.4.0`: 2.4.0 or any later version 2. A test holds them equal, and holds
-the range to 2.4.0 or later, the first version that gives the code for
-the files of a user's that a clone kept. Each `package-lock.json`
+`^2.5.0`: 2.5.0 or any later version 2. A test holds them equal, and holds
+the range to 2.5.0 or later, the first version whose key manager's help,
+run from a clone, names the command an install from npm gives. Each `package-lock.json`
 keeps the version installed, which `npm ci`
 installs. A change there reaches this repo in a newer version, once each
 lockfile takes it. From the repo's top folder, these set each

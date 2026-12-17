@@ -17,7 +17,10 @@
  * `run-zizmor`, which the lint, `npm run audit:actionlint` and
  * `npm run audit:zizmor` run. A second test
  * holds the list to the repo, the tools' own packages included, so a
- * command line added later is held to the rule too.
+ * command line added later is held to the rule too. A third checks that
+ * the help of each command the package on npm gives, run from a clone,
+ * names both its forms: the command an install from npm gives, and the
+ * clone's (`BOTH_FORMS`).
  */
 
 import { describe, it } from "node:test";
@@ -86,6 +89,29 @@ const COMMAND_LINES = Object.freeze(
   ].map((commandLine) => ({ ...commandLine, env: NO_OWN_SETTINGS })),
 );
 
+/**
+ * The words by which the help of each command the package on npm gives,
+ * run from a clone, names its two forms, by the command's start file: the
+ * command an install from npm gives, then the clone's. The two tools'
+ * examples run the installed command, and name the clone's; the key
+ * manager's run the clone's, and name the installed one
+ * (crypto-price-fetchers' `installedHelp`).
+ */
+const BOTH_FORMS = Object.freeze({
+  "bin/end-user/fetch-execution-address.js": [
+    "$ fetch-execution-address ",
+    "run node bin/end-user/fetch-execution-address.js",
+  ],
+  "bin/end-user/get-validator-payments.js": [
+    "$ get-validator-payments ",
+    "run node bin/end-user/get-validator-payments.js",
+  ],
+  "bin/end-user/manage-api-keys.js": [
+    "Installed from npm, the command is pulsechain-validator-analytics-api-keys,",
+    "$ npm run api-keys",
+  ],
+});
+
 /** Each module that declares a command, by the start file in bin/ that runs it. */
 const COMMAND_MODULES = Object.freeze({
   "fetch-execution-address/fetch-execution-address.js":
@@ -143,6 +169,27 @@ describe("the list of command lines", () => {
         listed.has(file) || listed.has(COMMAND_MODULES[file]),
         `${file} declares a command; list its command line`,
       );
+    }
+  });
+});
+
+describe("the help of each command the package on npm gives", () => {
+  it("names, run from a clone, both forms of the command: the one an install from npm gives, and the clone's", () => {
+    const { bin } = JSON.parse(
+      fs.readFileSync(path.join(REPO_TOP, "package.json"), "utf8"),
+    );
+    for (const file of Object.values(bin)) {
+      assert.ok(Object.hasOwn(BOTH_FORMS, file), `${file} is in BOTH_FORMS`);
+      const help = helpOf(
+        REPO_TOP,
+        { file, command: [], env: NO_OWN_SETTINGS },
+        "--help",
+      );
+      assert.equal(help.status, 0, help.stderr);
+      const words = help.stdout.replace(/\s+/g, " ");
+      for (const form of BOTH_FORMS[file]) {
+        assert.ok(words.includes(form), `${file}: ${form}`);
+      }
     }
   });
 });

@@ -37,15 +37,18 @@ function readJson(folder, name) {
 }
 
 /**
- * The first version of crypto-price-fetchers the repo takes: 2.4.0 is the
- * first that gives the code for the files of a user's that a clone kept
+ * The first version of crypto-price-fetchers the repo takes: 2.5.0 is the
+ * first whose key manager's help, run from a clone, names the command an
+ * install from npm gives, which the repo's docs say of
+ * `pulsechain-validator-analytics-api-keys`; 2.4.0 was the first that
+ * gives the code for the files of a user's that a clone kept
  * (`crypto-price-fetchers/util/migration/files-left-in-clone`), which the
  * repo's programs import.
  */
-const FIRST_VERSION = "2.4.0";
+const FIRST_VERSION = "2.5.0";
 
 describe("crypto-price-fetchers", () => {
-  it("is installed from npm by the same caret range of its versions at the top and by each tool's package, from 2.4.0, the first version that gives the code for the files of a user's that a clone kept, each lockfile installing a version the range takes", () => {
+  it("is installed from npm by the same caret range of its versions at the top and by each tool's package, from 2.5.0, the first version whose key manager's help names, in a clone, the command an install from npm gives, each lockfile installing a version the range takes", () => {
     const range = readJson(".", "package.json").dependencies[
       "crypto-price-fetchers"
     ];
