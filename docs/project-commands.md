@@ -61,7 +61,9 @@ npm start -- --ids=12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:5
 
 A command that runs one of the repo's command lines passes `--help` on to
 it, which then lists its options, examples of its common uses and its exit
-codes: `npm start -- --help`, in a tool's folder.
+codes: `npm start -- --help`, in a tool's folder. A command the package
+installs from npm takes its flags with no `--`, in any folder:
+`fetch-execution-address --help`.
 
 ---
 
@@ -72,7 +74,7 @@ should a service that takes one be added.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `api-keys` | `set <service>`, `rank`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the project's `apiKeys` names, in the top `config-example.json`, or in your `config.json` in the folder of the user's own files in its place ([The User's Files](architecture.md#the-users-files)), saved or not, never showing a key's characters, and asks for each one not saved. It names none today. | `npm run api-keys` |
+| `api-keys` | `set <service>`, `rank`, `check-password`, `--help` | The key manager, crypto-price-fetchers'. Lists each key the project's `apiKeys` names, in the top `config-example.json`, or in your `config.json` in the folder of the user's own files in its place ([The User's Files](architecture.md#the-users-files)), saved or not, never showing a key's characters, and asks for each one not saved. It names none today. Installed from npm, the command `pulsechain-validator-analytics-api-keys`, typed in any folder, takes the same commands. | `npm run api-keys` · installed: `pulsechain-validator-analytics-api-keys` |
 
 ---
 
@@ -149,8 +151,8 @@ using it.
 
 | Folder | Command | Description | Example |
 | ------ | ------- | ----------- | ------- |
-| `fetch-execution-address/` | `start` | Look up validators' execution addresses, through `bin/end-user/fetch-execution-address.js`. `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345` |
-| `get-validator-payments/` | `start` | Work out validators' payments over a period of time, from `--start` to `--end`, both counted, each a date and a time, `YYYY-MM-DD HH:MM:SS` in quotes, in the time zone `--tz` names, or else `timezone` in the user's `config.json`, or the computer's, through `bin/end-user/get-validator-payments.js`, reading the shipped defaults, `config-example.json`, with the user's `config.json` laid over them ([The User's Files](architecture.md#the-users-files)). `npm start -- --help` lists the options, with examples and the exit codes. | `npm start -- --ids=12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"` |
+| `fetch-execution-address/` | `start` | Look up validators' execution addresses, through `bin/end-user/fetch-execution-address.js`. `npm start -- --help` lists the options, with examples and the exit codes. Installed from npm, the command `fetch-execution-address`, typed in any folder, takes the same flags. | `npm start -- --ids=12345` · installed: `fetch-execution-address --ids=12345` |
+| `get-validator-payments/` | `start` | Work out validators' payments over a period of time, from `--start` to `--end`, both counted, each a date and a time, `YYYY-MM-DD HH:MM:SS` in quotes, in the time zone `--tz` names, or else `timezone` in the user's `config.json`, or the computer's, through `bin/end-user/get-validator-payments.js`, reading the shipped defaults, `config-example.json`, with the user's `config.json` laid over them ([The User's Files](architecture.md#the-users-files)). `npm start -- --help` lists the options, with examples and the exit codes. Installed from npm, the command `get-validator-payments`, typed in any folder, takes the same flags. | `npm start -- --ids=12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"` · installed: `get-validator-payments --ids=12345 --start="2026-01-01 00:00:00" --end="2026-12-31 23:59:59"` |
 
 ---
 
@@ -166,11 +168,11 @@ shows each at work.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `node bin/end-user/fetch-execution-address.js` | the flags of its `start` above | The address lookup, from any folder, as `npm start` runs it in `fetch-execution-address/`. | `node bin/end-user/fetch-execution-address.js --ids 12345` |
-| `node bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, from any folder, as `npm start` runs it in `get-validator-payments/`, reading its shipped defaults, with the user's `config.json` laid over them. | `node bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC` |
-| `node bin/end-user/manage-api-keys.js` | the flags of `api-keys` above | The key manager, from any folder, as `npm run api-keys` runs it. | `node bin/end-user/manage-api-keys.js check-password` |
+| `node bin/end-user/fetch-execution-address.js` | the flags of its `start` above | The address lookup, from any folder, as `npm start` runs it in `fetch-execution-address/`. Installed from npm, the command `fetch-execution-address`. | `node bin/end-user/fetch-execution-address.js --ids 12345` · installed: `fetch-execution-address --ids 12345` |
+| `node bin/end-user/get-validator-payments.js` | the flags of its `start` above | The payments calculator, from any folder, as `npm start` runs it in `get-validator-payments/`, reading its shipped defaults, with the user's `config.json` laid over them. Installed from npm, the command `get-validator-payments`. | `node bin/end-user/get-validator-payments.js --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC` · installed: `get-validator-payments --ids 12345 --start "2026-11-20 00:00:00" --end "2026-11-20 23:59:59" --tz UTC` |
+| `node bin/end-user/manage-api-keys.js` | the flags of `api-keys` above | The key manager, from any folder, as `npm run api-keys` runs it. Installed from npm, the command `pulsechain-validator-analytics-api-keys`. | `node bin/end-user/manage-api-keys.js check-password` · installed: `pulsechain-validator-analytics-api-keys check-password` |
 | `node bin/migrate-to-config-under-home-dir.js` | `--help` | Moves each `config.json` and `api-keys.json` of the user's that a clone holds in its own folders, where no program reads them, to the same place in the folder of the user's own files, or none, when one is there already ([Configure](../README.md#configure)). Runs in the clone's top folder. | `node bin/migrate-to-config-under-home-dir.js` |
-| `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
+| `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. Installed from npm, it is in the package's folder, in the folder `npm root --global` prints, and is sourced from any folder ([The Unlock Script](engineering.md#the-unlock-script)). | `source ./bin/unlock-api-keys.sh` · installed: `source "$(npm root --global)/pulsechain-validator-analytics/bin/unlock-api-keys.sh"` |
 
 ---
 
