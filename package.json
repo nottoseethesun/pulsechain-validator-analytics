@@ -1,6 +1,6 @@
 {
   "name": "pulsechain-validator-analytics",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Two command-line tools for PulseChain validators, with their modules and a key manager: the execution address a validator's withdrawal credentials name, and the PLS paid to validators over a period of time in a time zone, each block counted in the period in which it was finalized.",
   "keywords": [
     "pulsechain",
