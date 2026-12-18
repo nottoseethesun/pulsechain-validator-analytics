@@ -17,6 +17,14 @@ repo's history, on GitHub, the website that hosts it.
 Work in this repo, never in a copy of it. Code written to check something goes
 into the tests, so that later sessions reuse it instead of writing it again.
 
+A question about PulseChain that one json-rpc request answers, and that
+none of this repo's tools asks, such as one transaction's receipt, a block's
+time, a trace or a contract call at a past block, goes through
+pulsechain-analytics' rpc call, `pca-rpc-call` installed from npm or
+`npm run rpc-call` in its clone, which sends only methods that only read,
+never through a script written for the occasion (the owner's rule;
+[The Rpc Call](https://github.com/nottoseethesun/pulsechain-analytics/blob/main/docs/architecture.md#the-rpc-call)).
+
 **Never show any character of an api key once it is entered**: not in a
 reply, a log line, an error message, a test's output, or a listing.
 
